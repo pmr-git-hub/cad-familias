@@ -83,6 +83,16 @@ public class Pessoa implements Serializable {
 	@Column(name = "atualizado_por")
 	private Long atualizadoPor;
 
+	@Column(nullable = false)
+	private boolean ativo = true;
+
+	@Column(name = "inativado_em")
+	private LocalDateTime inativadoEm;
+
+	@Column(name = "inativado_por")
+	private Long inativadoPor;
+
+
 	@PrePersist
 	public void prePersist() {
 		this.criadoEm = LocalDateTime.now();

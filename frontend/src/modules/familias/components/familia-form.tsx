@@ -37,7 +37,7 @@ const enderecoVazio: EnderecoDTO = {
   uf: "PE",
   cep: "",
   pontoReferencia: "",
-  localizacaoDomicilio: "URBANA",
+  localizacaoDomicilio: "ZONA_URBANA",
 };
 
 const referenciaVazia: PessoaDTO = {
@@ -45,7 +45,7 @@ const referenciaVazia: PessoaDTO = {
   cpf: "",
   telefone: "",
   sexo: "FEMININO",
-  parentesco: "RESPONSAVEL",
+  parentesco: "CONJUGE",
   rendaMensal: undefined,
   dataNascimento: "",
   numeroRg: "",

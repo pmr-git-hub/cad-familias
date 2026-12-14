@@ -3,31 +3,11 @@
 export type Sexo = "MASCULINO" | "FEMININO";
 
 export type Parentesco =
-  | "RESPONSAVEL"
-  | "CONJUGE"
-  | "FILHO"
-  | "FILHA"
-  | "PAI"
-  | "MAE"
-  | "AVO"
-  | "NETO"
-  | "IRMAO"
-  | "IRMA"
-  | "TIO"
-  | "TIA"
-  | "SOBRINHO"
-  | "SOBRINHA"
-  | "PRIMO"
-  | "PRIMA"
-  | "ENTEADO"
-  | "ENTEADA"
-  | "GENRO"
-  | "NORA"
-  | "SOGRO"
-  | "SOGRA"
-  | "CUNHADO"
-  | "CUNHADA"
-  | "OUTRO";
+  | "CONJUGE" | "FILHO" | "FILHA" | "PAI" | "MAE" | "AVO" | "NETO"
+  | "IRMAO" | "IRMA" | "TIO" | "TIA" | "SOBRINHO" | "SOBRINHA"
+  | "PRIMO" | "PRIMA" | "ENTEADO" | "ENTEADA" | "GENRO" | "NORA"
+  | "SOGRO" | "SOGRA" | "CUNHADO" | "CUNHADA" | "PAI_MAE" | "OUTRO";
+
 
 export type SituacaoFamilia =
   | "ATIVA"
@@ -35,9 +15,14 @@ export type SituacaoFamilia =
   | "SUSPENSA"
   | "DESLIGADA";
 
-export type LocalizacaoDomicilio =
-  | "URBANA"
-  | "RURAL";
+export type LocalizacaoDomicilio = "ZONA_URBANA" | "ZONA_RURAL" | "ABRIGO";
+
+export const LOCALIZACAO_LABELS: Record<LocalizacaoDomicilio, string> = {
+  ZONA_URBANA: "Zona urbana",
+  ZONA_RURAL: "Zona rural",
+  ABRIGO: "Abrigo",
+};
+
 
 export interface EnderecoDTO {
   logradouro: string;
@@ -82,7 +67,6 @@ export const SEXO_LABELS: Record<Sexo, string> = {
 };
 
 export const PARENTESCO_LABELS: Record<Parentesco, string> = {
-  RESPONSAVEL: "Responsável",
   CONJUGE: "Cônjuge",
   FILHO: "Filho",
   FILHA: "Filha",
@@ -123,10 +107,6 @@ export const SITUACAO_COLORS: Record<SituacaoFamilia, string> = {
   DESLIGADA: "bg-red-100 text-red-800",
 };
 
-export const LOCALIZACAO_LABELS: Record<LocalizacaoDomicilio, string> = {
-  URBANA: "Urbana",
-  RURAL: "Rural",
-};
 
 export const UF_OPTIONS = [
   "AC","AL","AP","AM","BA","CE","DF","ES","GO","MA",

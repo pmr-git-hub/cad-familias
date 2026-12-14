@@ -26,7 +26,7 @@ public class Familia implements Serializable {
 	@Column(nullable = false)
 	private SituacaoFamilia situacao;
 
-	@OneToMany(mappedBy = "familia", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+	@OneToMany(mappedBy = "familia", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
 	@JsonManagedReference
 	private List<Pessoa> membrosDaFamilia;
 

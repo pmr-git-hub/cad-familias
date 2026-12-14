@@ -6,9 +6,11 @@ import { useQuery } from "@tanstack/react-query"
 import { familiaService } from "@/modules/familias/services/familia-service"
 import { ArrowLeft } from "lucide-react"
 
+
 const ABAS = [
   { label: "Cadastro",     href: "" },
   { label: "Prontuários",  href: "/prontuarios" },
+  { label: "Serviços",     href: "/servicos" },
 ]
 
 export default function FamiliaLayout({ children }: { children: React.ReactNode }) {

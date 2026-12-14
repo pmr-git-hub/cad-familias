@@ -9,7 +9,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "servicos")
+@Table(name = "servico")
 @Getter
 @Setter
 public class Servico {

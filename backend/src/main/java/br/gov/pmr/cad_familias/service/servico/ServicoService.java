@@ -67,7 +67,7 @@ public class ServicoService {
                 .orElseThrow(() -> new UsuarioNaoEncontradoException());
 
         auditService.registrar(
-                "servicos",
+                "servico",
                 entitySalva.getId(),
                 AcaoAudit.INSERT,
                 null,
@@ -118,7 +118,7 @@ public class ServicoService {
                 .orElseThrow(() -> new UsuarioNaoEncontradoException());
 
         auditService.registrar(
-                "servicos",
+                "servico",
                 entitySalva.getId(),
                 AcaoAudit.UPDATE,
                 estadoAnterior,
@@ -207,7 +207,7 @@ public class ServicoService {
                 .orElseThrow(() -> new UsuarioNaoEncontradoException());
 
         auditService.registrar(
-                "servicos",
+                "servico",
                 entitySalva.getId(),
                 AcaoAudit.UPDATE,
                 estadoAnterior,

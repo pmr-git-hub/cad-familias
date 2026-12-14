@@ -1,6 +1,9 @@
 package br.gov.pmr.cad_familias.service.familia;
 
-import java.util.List;
+import java.time.LocalDateTime;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import br.gov.pmr.cad_familias.domain.audit.AcaoAudit;
 import br.gov.pmr.cad_familias.domain.usuario.Usuario;
@@ -100,10 +103,11 @@ public class FamiliaService {
 		Familia familiaAtual = repositorioFamilia.findById(id)
 				.orElseThrow(FamiliaNaoEncontradaException::new);
 
-		// ✅ 1. CAPTURA O ESTADO ANTERIOR (snapshot JSON)
+		Usuario usuario = usuarioRepository.findById(usuarioId)
+				.orElseThrow(() -> new UsuarioNaoEncontradoException());
+
 		FamiliaDTO estadoAnterior = FamiliaMapper.familiaToFamiliaVo(familiaAtual);
 
-		// === 2. Atualiza campos simples da família (parcial) ===
 		if (familiaEditar.getCodigoCadunico() != null) {
 			familiaAtual.setCodigoCadunico(familiaEditar.getCodigoCadunico());
 		}
@@ -111,74 +115,95 @@ public class FamiliaService {
 			familiaAtual.setSituacao(familiaEditar.getSituacao());
 		}
 
-		// === 3. Só atualiza membros se veio pessoaReferencia no DTO ===
-		boolean temAtualizacaoDeMembros = familiaEditar.getPessoaReferencia() != null;
+		List<Pessoa> inativados = new ArrayList<>();
 
-		if (temAtualizacaoDeMembros) {
+		if (familiaEditar.getPessoaReferencia() != null) {
 			Familia familiaConvertida = FamiliaMapper.familiaVoToFamilia(familiaEditar);
 			List<Pessoa> novosMembros = familiaConvertida.getMembrosDaFamilia();
 
-			// Valida que existe exatamente uma referência
 			long countReferencias = novosMembros.stream().filter(Pessoa::isReferencia).count();
 			if (countReferencias != 1) {
 				throw new IllegalArgumentException("A família deve ter exatamente uma pessoa de referência.");
 			}
 
-			// Atualiza a pessoa de referência
 			Pessoa referenciaEditada = novosMembros.stream()
 					.filter(Pessoa::isReferencia)
 					.findFirst()
 					.orElseThrow(() -> new IllegalArgumentException("Pessoa de referência não encontrada."));
 
-			// Validação: endereço obrigatório
 			if (referenciaEditada.getEndereco() == null || referenciaEditada.getEndereco().getLogradouro() == null) {
 				throw new IllegalArgumentException("A pessoa de referência deve ter endereço preenchido.");
 			}
-
-			// Pessoa de referência não tem parentesco
 			referenciaEditada.setParentesco(null);
 
 			Pessoa referenciaAtual = familiaAtual.getMembrosDaFamilia().stream()
-					.filter(Pessoa::isReferencia)
+					.filter(p -> p.isAtivo() && p.isReferencia())
 					.findFirst()
 					.orElseThrow(() -> new IllegalStateException("Família sem pessoa de referência."));
 
 			atualizarDadosPessoa(referenciaAtual, referenciaEditada);
 			referenciaAtual.setAtualizadoPor(usuarioId);
 
-			// Substitui membros não referência
-			familiaAtual.getMembrosDaFamilia().removeIf(p -> !p.isReferencia());
+			// Membros ativos não referência, indexados por id (antes de adicionar novos)
+			Map<Long, Pessoa> ativosPorId = familiaAtual.getMembrosDaFamilia().stream()
+					.filter(p -> p.isAtivo() && !p.isReferencia())
+					.collect(Collectors.toMap(Pessoa::getId, Function.identity()));
 
-			novosMembros.stream()
-					.filter(p -> !p.isReferencia())
-					.forEach(novo -> {
-						novo.setFamilia(familiaAtual);
-						novo.setCriadoPor(usuarioId);
-						familiaAtual.getMembrosDaFamilia().add(novo);
-					});
+			Set<Long> idsRecebidos = new HashSet<>();
+
+			for (Pessoa recebido : novosMembros) {
+				if (recebido.isReferencia()) continue;
+
+				if (recebido.getId() == null) {
+					recebido.setFamilia(familiaAtual);
+					recebido.setAtivo(true);
+					recebido.setCriadoPor(usuarioId);
+					familiaAtual.getMembrosDaFamilia().add(recebido);
+					continue;
+				}
+
+				Pessoa existente = ativosPorId.get(recebido.getId());
+				if (existente == null) {
+					throw new IllegalArgumentException("Membro informado não pertence a esta família ou está inativo.");
+				}
+				if (!idsRecebidos.add(recebido.getId())) {
+					throw new IllegalArgumentException("Membro informado mais de uma vez.");
+				}
+				atualizarDadosPessoa(existente, recebido);
+				existente.setAtualizadoPor(usuarioId);
+			}
+
+			// Ausentes do payload: inativa (nunca apaga)
+			ativosPorId.forEach((pessoaId, pessoa) -> {
+				if (!idsRecebidos.contains(pessoaId)) {
+					pessoa.setAtivo(false);
+					pessoa.setInativadoEm(LocalDateTime.now());
+					pessoa.setInativadoPor(usuarioId);
+					pessoa.setAtualizadoPor(usuarioId);
+					inativados.add(pessoa);
+				}
+			});
 		}
 
-		// === 4. Auditoria da família ===
 		familiaAtual.setAtualizadoPor(usuarioId);
-
 		Familia familiaSalva = repositorioFamilia.save(familiaAtual);
-
 		FamiliaDTO estadoNovo = FamiliaMapper.familiaToFamiliaVo(familiaSalva);
 
-		Usuario usuario = usuarioRepository.findById(usuarioId)
-				.orElseThrow(() -> new UsuarioNaoEncontradoException());
+		auditService.registrar("familia", familiaSalva.getId(), AcaoAudit.UPDATE,
+				estadoAnterior, estadoNovo, usuario);
 
-		auditService.registrar(
-				"familia",
-				familiaSalva.getId(),
+		// Um registro por pessoa inativada (sem repetir dados pessoais no log)
+		inativados.forEach(p -> auditService.registrar(
+				"pessoa",
+				p.getId(),
 				AcaoAudit.UPDATE,
-				estadoAnterior,
-				estadoNovo,
-				usuario
-		);
+				Map.of("ativo", true),
+				Map.of("ativo", false, "inativadoPor", usuarioId),
+				usuario));
 
 		return estadoNovo;
 	}
+
 
 
 

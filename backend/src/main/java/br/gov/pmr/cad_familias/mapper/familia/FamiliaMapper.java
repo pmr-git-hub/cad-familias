@@ -52,9 +52,12 @@ public class FamiliaMapper {
         familiaDTO.setCodigoCadunico(familia.getCodigoCadunico());
         familiaDTO.setSituacao(familia.getSituacao());
 
-        List<PessoaDTO> membros = new ArrayList<>();
+        List<Pessoa> membrosAtivos = familia.getMembrosDaFamilia().stream()
+                .filter(Pessoa::isAtivo)
+                .toList();
 
-        familia.getMembrosDaFamilia().forEach(membro -> {
+        List<PessoaDTO> membros = new ArrayList<>();
+        membrosAtivos.forEach(membro -> {
             PessoaDTO pessoaDTO = pessoaToPessoaVo(membro);
             if (membro.isReferencia()) {
                 familiaDTO.setPessoaReferencia(pessoaDTO);
@@ -62,17 +65,16 @@ public class FamiliaMapper {
                 membros.add(pessoaDTO);
             }
         });
-
         familiaDTO.setMembrosDaFamilia(membros);
 
-        // Calcula renda familiar
-        long rendaFamiliar = familia.getMembrosDaFamilia().stream()
+        long rendaFamiliar = membrosAtivos.stream()
                 .mapToLong(p -> p.getRendaMensal() != null ? p.getRendaMensal() : 0L)
                 .sum();
         familiaDTO.setRendaFamiliar(rendaFamiliar);
 
         return familiaDTO;
     }
+
 
     public static List<FamiliaDTO> listaFamiliasToListaFamiliasVO(List<Familia> familias) {
         return familias.stream()

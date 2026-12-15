@@ -68,6 +68,14 @@ public class VinculoFamiliaProgramaService {
             );
         }
 
+        if (vinculoRepository.existsByFamiliaIdAndProgramaIdAndStatus(
+                request.getFamiliaId(), request.getProgramaId(), StatusVinculo.SUSPENSO)) {
+            throw new IllegalArgumentException(
+                    "Família já possui vínculo suspenso com o programa: " + programa.getNome()
+                            + ". Reative o vínculo suspenso em vez de criar um novo."
+            );
+        }
+
         VinculoFamiliaPrograma entity = mapper.toEntity(request, familia, programa);
         entity.setCriadoPor(usuarioId);
 
@@ -101,8 +109,8 @@ public class VinculoFamiliaProgramaService {
         // ✅ Estado ANTES
         VinculoFamiliaProgramaResponse estadoAnterior = mapper.toResponse(entity);
 
-        if (entity.getStatus() != StatusVinculo.ATIVO) {
-            throw new IllegalArgumentException("Somente vínculos ativos podem ser desligados. Status atual: " + entity.getStatus());
+        if (entity.getStatus() == StatusVinculo.CANCELADO) {
+            throw new IllegalArgumentException("Somente vínculos ativos ou suspensos podem ser desligados. Status atual: " + entity.getStatus());
         }
 
         if (request.getDataSaida().isBefore(entity.getDataEntrada())) {

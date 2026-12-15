@@ -16,7 +16,7 @@ export interface PessoaSelecionavel extends PessoaDTO {
   familiaId: number;
 }
 
-type Etapa = "lista" | "confirmarDesligamento";
+type Etapa = "lista" | "confirmarDesligamento" | "confirmarEncerramentoSuspenso";
 
 interface DesligamentoLoteResultado {
   sucesso: { vinculoId: number }[];
@@ -24,8 +24,8 @@ interface DesligamentoLoteResultado {
 }
 
 export function useVincularPessoasServico(servico: Servico | null, open: boolean) {
-  // --- vínculos ativos ---
-  const [vinculosAtivos, setVinculosAtivos] = useState<VinculoPessoaServico[]>([]);
+  // --- vínculos vigentes (ativos e suspensos; cancelados ficam no histórico) ---
+  const [vinculos, setVinculos] = useState<VinculoPessoaServico[]>([]);
   const [loadingVinculos, setLoadingVinculos] = useState(false);
   const [vinculoIdsParaDesligar, setVinculoIdsParaDesligar] = useState<Set<number>>(new Set());
 
@@ -40,6 +40,8 @@ export function useVincularPessoasServico(servico: Servico | null, open: boolean
   const [etapa, setEtapa] = useState<Etapa>("lista");
   const [motivoSaida, setMotivoSaida] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [vinculoIdParaEncerrar, setVinculoIdParaEncerrar] = useState<number | null>(null);
+  const [sucesso, setSucesso] = useState<string | null>(null);
   const [resultado, setResultado] = useState<{
     vincular?: VinculoLoteResposta;
     desligar?: DesligamentoLoteResultado;
@@ -54,21 +56,40 @@ export function useVincularPessoasServico(servico: Servico | null, open: boolean
     setFamiliaSelecionada(null);
     setPessoaIdsParaVincular(new Set());
     setVinculoIdsParaDesligar(new Set());
+    setVinculoIdParaEncerrar(null);
+    setSucesso(null);
     setEtapa("lista");
     setMotivoSaida("");
     setResultado(null);
     setErro(null);
   }
 
+  async function recarregarVinculos() {
+    if (!servico) return;
+    setLoadingVinculos(true);
+    try {
+      // todos os vínculos: a tela mostra ativos e suspensos (cancelados são histórico)
+      setVinculos(await vinculoServicoService.listarPorServico(servico.id));
+    } catch {
+      setErro("Erro ao carregar pessoas vinculadas");
+    } finally {
+      setLoadingVinculos(false);
+    }
+  }
+
   useEffect(() => {
     if (!open || !servico) return;
-    setLoadingVinculos(true);
-    vinculoServicoService
-      .listarAtivosPorServico(servico.id)
-      .then(setVinculosAtivos)
-      .catch(() => setErro("Erro ao carregar pessoas vinculadas"))
-      .finally(() => setLoadingVinculos(false));
+    void recarregarVinculos();
   }, [open, servico]);
+
+  const vinculosAtivos = useMemo(
+    () => vinculos.filter((v) => v.status === "ATIVO"),
+    [vinculos]
+  );
+  const vinculosSuspensos = useMemo(
+    () => vinculos.filter((v) => v.status === "SUSPENSO"),
+    [vinculos]
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -80,9 +101,15 @@ export function useVincularPessoasServico(servico: Servico | null, open: boolean
       .finally(() => setLoadingFamilias(false));
   }, [open]);
 
+  // ativo OU suspenso bloqueia novo vínculo (suspenso deve ser reativado)
   const pessoaIdsJaVinculadas = useMemo(
-    () => new Set(vinculosAtivos.map((v) => v.pessoaId)),
-    [vinculosAtivos]
+    () =>
+      new Set(
+        vinculos
+          .filter((v) => v.status === "ATIVO" || v.status === "SUSPENSO")
+          .map((v) => v.pessoaId)
+      ),
+    [vinculos]
   );
 
   const familiasFiltradas = useMemo(() => {
@@ -198,8 +225,7 @@ export function useVincularPessoasServico(servico: Servico | null, open: boolean
       setMotivoSaida("");
       setEtapa("lista");
 
-      const atualizados = await vinculoServicoService.listarAtivosPorServico(servico.id);
-      setVinculosAtivos(atualizados);
+      await recarregarVinculos();
     } catch (err: unknown) {
       setErro(err instanceof Error ? err.message : "Erro ao salvar alterações de vínculo");
     } finally {
@@ -207,8 +233,61 @@ export function useVincularPessoasServico(servico: Servico | null, open: boolean
     }
   }
 
+  async function reativarVinculo(vinculoId: number) {
+    try {
+      setSubmitting(true);
+      setErro(null);
+      setSucesso(null);
+      await vinculoServicoService.reativar(vinculoId);
+      setSucesso("Vínculo reativado com sucesso");
+      await recarregarVinculos();
+    } catch (err: unknown) {
+      setErro(err instanceof Error ? err.message : "Erro ao reativar vínculo");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  function iniciarEncerramentoSuspenso(vinculoId: number) {
+    setVinculoIdParaEncerrar(vinculoId);
+    setMotivoSaida("");
+    setEtapa("confirmarEncerramentoSuspenso");
+  }
+
+  function cancelarEncerramentoSuspenso() {
+    setVinculoIdParaEncerrar(null);
+    setMotivoSaida("");
+    setEtapa("lista");
+  }
+
+  async function confirmarEncerramentoSuspenso() {
+    if (!vinculoIdParaEncerrar) return;
+    try {
+      setSubmitting(true);
+      setErro(null);
+      setSucesso(null);
+      await vinculoServicoService.desligar(vinculoIdParaEncerrar, {
+        motivoSaida: motivoSaida.trim(),
+        dataSaida: new Date().toISOString().slice(0, 10),
+      });
+      setSucesso("Vínculo suspenso encerrado com sucesso");
+      cancelarEncerramentoSuspenso();
+      await recarregarVinculos();
+    } catch (err: unknown) {
+      setErro(err instanceof Error ? err.message : "Erro ao encerrar vínculo suspenso");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return {
     vinculosAtivos,
+    vinculosSuspensos,
+    reativarVinculo,
+    iniciarEncerramentoSuspenso,
+    cancelarEncerramentoSuspenso,
+    confirmarEncerramentoSuspenso,
+    sucesso,
     loadingVinculos,
     vinculoIdsParaDesligar,
     toggleDesligar,

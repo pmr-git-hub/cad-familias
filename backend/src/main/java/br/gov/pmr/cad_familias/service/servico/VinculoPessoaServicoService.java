@@ -77,6 +77,14 @@ public class VinculoPessoaServicoService {
             );
         }
 
+        if (vinculoRepository.existsByPessoaIdAndServicoIdAndStatus(
+                request.getPessoaId(), request.getServicoId(), StatusVinculo.SUSPENSO)) {
+            throw new IllegalArgumentException(
+                    "Pessoa já possui vínculo suspenso com o serviço: " + servico.getNome()
+                            + ". Reative o vínculo suspenso em vez de criar um novo."
+            );
+        }
+
         if (servico.getFaixaEtariaMin() != null || servico.getFaixaEtariaMax() != null) {
             int idade = pessoa.getIdade();
             if (servico.getFaixaEtariaMin() != null && idade < servico.getFaixaEtariaMin()) {
@@ -166,8 +174,8 @@ public class VinculoPessoaServicoService {
 
         VinculoPessoaServicoResponse estadoAnterior = mapper.toResponse(entity);
 
-        if (entity.getStatus() != StatusVinculo.ATIVO) {
-            throw new IllegalArgumentException("Somente vínculos ativos podem ser desligados. Status atual: " + entity.getStatus());
+        if (entity.getStatus() == StatusVinculo.CANCELADO) {
+            throw new IllegalArgumentException("Somente vínculos ativos ou suspensos podem ser desligados. Status atual: " + entity.getStatus());
         }
 
         if (request.getDataSaida().isBefore(entity.getDataEntrada())) {

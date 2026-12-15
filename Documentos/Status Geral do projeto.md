@@ -1685,8 +1685,6 @@ Revisado na v2.4 (14/12/2026), depois do squash/equalização (PR nº 1). O que 
 ### D. Formulário de Família (`familia-form.tsx`) — divergências confirmadas com o backend
 
 1. **Renda:** convenção definida em 15/12/2026 — a renda é guardada em reais inteiros, sem centavos (`Long` no backend); o form mostra máscara de moeda (digitar 800 exibe R$ 800,00 e envia 800). Se um dia precisar de centavos, é mudança de banco e backend.
-2. **CPF obrigatório só no frontend:** o form exige CPF da referência e dos membros, mas no backend ele é opcional e sem validação. Decidir onde a regra mora.
-3. **Tratamento de erro:** o `catch` exibe mensagem genérica e ignora o `ApiError.message` do backend (ex.: CPF duplicado).
 
 ### E. Validação pós-squash (banco novo)
 
@@ -1694,6 +1692,8 @@ Revisado na v2.4 (14/12/2026), depois do squash/equalização (PR nº 1). O que 
 - Executar os smoke tests do roteiro `Documentos/Equalizacao-Squash.md` (login do admin já confirmado em 14/12/2026; faltam os cadastros e testes de vínculo/reingresso/referência).
 
 ### Resolvido depois da v2.4
+
+- **CPF obrigatório e erro do formulário de Família (15/12/2026):** a regra que a tela já impunha (CPF obrigatório para referência e membros) passou a valer também no backend, na criação e na edição, guardando só os dígitos; sem validação de dígitos verificadores. Erro de validação/regra de negócio agora volta como 400 com a mensagem e CPF duplicado como 409 com mensagem clara, e o formulário mostra a mensagem do backend em vez da genérica. Fica para confirmar com o usuário final se membro sem CPF (ex.: criança) deve ter exceção — hoje a tela já bloqueava, então o comportamento não mudou para quem usa a tela.
 
 - **Máscaras no frontend (15/12/2026):** telefone, CEP, CPF e renda formatados na digitação e na exibição (formulário de família, modal de membro, detalhe, listagens, equipamento e técnico), com utilitário único em `frontend/src/lib/formatacao.ts`. Para a API continua indo só dígitos em telefone, CEP e CPF, como já era, e a busca por CPF aceita com ou sem máscara. A renda usa máscara de moeda e segue em reais inteiros, sem centavos (ver item D.1).
 - **Frontend de `tipo_acompanhamento` alinhado (15/12/2026):** o formulário de serviço passou a oferecer o conjunto atual (`GERAL`, `GESTACAO`, `SAUDE_MENTAL`, `DEPENDENCIA_QUIMICA`, `IDOSO`, `CRIANCA_ADOLESCENTE`), igual ao enum Java e ao banco; o aviso de criação automática de módulo ficou só para `GESTACAO`, que é o único tipo com esse comportamento.

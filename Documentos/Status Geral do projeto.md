@@ -543,7 +543,7 @@ O sistema não bloqueia o vínculo, mas retorna alertas no response caso campos 
 
 **Constraints:**
 
-- Unique sobre coluna gerada (`vinculo_ativo_key`): no máximo um vínculo **ATIVO ou SUSPENSO** por par (pessoa, serviço). Vínculos CANCELADO não bloqueiam — o segundo ciclo de entrada e saída funciona e o histórico é preservado. ⚠️ Falta caminho na tela/serviço para reativar ou encerrar um vínculo SUSPENSO (ver seção 12)
+- Unique sobre coluna gerada (`vinculo_ativo_key`): no máximo um vínculo **ATIVO ou SUSPENSO** por par (pessoa, serviço). Vínculos CANCELADO não bloqueiam — o segundo ciclo de entrada e saída funciona e o histórico é preservado.
 
 **Regras:**
 
@@ -665,7 +665,7 @@ O sistema não bloqueia o vínculo, mas retorna alertas no response caso campos 
 
 **Constraints:**
 
-- Unique sobre coluna gerada (`vinculo_ativo_key`): no máximo um vínculo **ATIVO ou SUSPENSO** por par (família, programa). Vínculos CANCELADO não bloqueiam o reingresso da família no programa. ⚠️ Falta caminho na tela/serviço para reativar ou encerrar um vínculo SUSPENSO (ver seção 12)
+- Unique sobre coluna gerada (`vinculo_ativo_key`): no máximo um vínculo **ATIVO ou SUSPENSO** por par (família, programa). Vínculos CANCELADO não bloqueiam o reingresso da família no programa.
 
 ### 13. PRONTUÁRIO
 
@@ -1676,8 +1676,7 @@ Revisado na v2.4 (14/12/2026), depois do squash/equalização (PR nº 1). O que 
 ### B. Vínculos e formulário de serviço
 
 1. **Frontend de serviço desalinhado:** o formulário ainda oferece para `tipo_acompanhamento` o conjunto antigo (`GERAL`, `GESTACAO`, `MSE`, `TRABALHO_INFANTIL`), divergente do enum Java/banco atuais (`GERAL`, `GESTACAO`, `SAUDE_MENTAL`, `DEPENDENCIA_QUIMICA`, `IDOSO`, `CRIANCA_ADOLESCENTE`). Alinhar as opções da tela — hoje escolher MSE/Trabalho Infantil na tela não corresponde a nenhum valor válido no backend.
-2. **Vínculo SUSPENSO sem caminho de saída:** SUSPENSO bloqueia novo vínculo (decisão de 14/12/2026), mas falta caminho na tela/serviço para **reativar ou encerrar** um vínculo suspenso, e a criação deve orientar reativar o suspenso em vez de tentar criar um novo. Hoje a lista mostra só vínculos ativos e a checagem de criação olhava só ATIVO. Vale para `vinculo_pessoa_servico` e `vinculo_familia_programa`.
-3. **Atendimento:** sem validação cruzada confirmada entre `modalidade = GRUPO` e `servico_id` (os dois sentidos passam hoje).
+2. **Atendimento:** sem validação cruzada confirmada entre `modalidade = GRUPO` e `servico_id` (os dois sentidos passam hoje).
 
 ### C. Segurança e privacidade
 
@@ -1698,6 +1697,8 @@ Revisado na v2.4 (14/12/2026), depois do squash/equalização (PR nº 1). O que 
 - Executar os smoke tests do roteiro `Documentos/Equalizacao-Squash.md` (login do admin já confirmado em 14/12/2026; faltam os cadastros e testes de vínculo/reingresso/referência).
 
 ### Resolvido depois da v2.4
+
+- **Vínculo SUSPENSO com caminho de saída (15/12/2026):** a criação de vínculo (pessoa×serviço e família×programa) recusa com mensagem orientando reativar quando já existe vínculo suspenso para o par, em vez de estourar na constraint; encerrar (desligar) passou a aceitar vínculo ATIVO ou SUSPENSO direto, sem precisar reativar antes; e as telas de vínculo de serviço (modal do serviço e modal da família) listam os suspensos com status visível e ações de reativar/encerrar. O módulo de programas ainda não tem tela de vínculos — no backend o comportamento já vale para `vinculo_familia_programa`.
 
 - **Localização do domicílio (15/12/2026):** o contrato JSON de `LocalizacaoDomicilio` passou a ser o nome do enum (`ZONA_URBANA`, `ZONA_RURAL`, `ABRIGO`), igual ao banco e ao frontend; os códigos antigos (`zonaUrbana` etc.) continuam aceitos na leitura e valor desconhecido agora falha com erro em vez de gravar `null`. O fallback residual `"URBANA"` do form foi removido.
 - **NIS na edição de família (15/12/2026):** `nis` entrou no DTO/mapper e nos formulários (referência e membro); editar sem enviar o campo preserva o valor gravado.

@@ -27,6 +27,12 @@ interface Props {
 export function ServicoModalVincularPessoas({ servico, open, onClose }: Props) {
   const {
     vinculosAtivos,
+    vinculosSuspensos,
+    reativarVinculo,
+    iniciarEncerramentoSuspenso,
+    cancelarEncerramentoSuspenso,
+    confirmarEncerramentoSuspenso,
+    sucesso,
     loadingVinculos,
     vinculoIdsParaDesligar,
     toggleDesligar,
@@ -130,6 +136,15 @@ export function ServicoModalVincularPessoas({ servico, open, onClose }: Props) {
             </div>
           )}
 
+          {sucesso && (
+            <div className="rounded-lg border border-green-200 bg-green-50 p-3">
+              <p className="flex items-center gap-2 text-sm font-medium text-green-700">
+                <CheckCircle2 className="h-4 w-4" />
+                {sucesso}
+              </p>
+            </div>
+          )}
+
           {/* ETAPA: confirmação de desligamento */}
           {etapa === "confirmarDesligamento" && (
             <div className="space-y-4">
@@ -158,6 +173,37 @@ export function ServicoModalVincularPessoas({ servico, open, onClose }: Props) {
                   value={motivoSaida}
                   onChange={(e) => setMotivoSaida(e.target.value)}
                   placeholder="Descreva o motivo do desligamento..."
+                  rows={3}
+                  autoFocus
+                  className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-gray-400 focus:outline-none resize-none"
+                />
+              </div>
+            </div>
+          )}
+
+          {/* ETAPA: confirmação de encerramento de vínculo suspenso */}
+          {etapa === "confirmarEncerramentoSuspenso" && (
+            <div className="space-y-4">
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
+                <p className="flex items-center gap-2 text-sm font-medium text-amber-700">
+                  <AlertTriangle className="h-4 w-4" />
+                  Encerrar vínculo suspenso
+                </p>
+                <p className="mt-2 text-xs text-amber-700">
+                  O vínculo será encerrado direto do estado suspenso, sem precisar reativar
+                  antes. O histórico de atendimento será mantido e, depois do encerramento,
+                  um novo vínculo poderá ser criado.
+                </p>
+              </div>
+
+              <div>
+                <label className="text-sm font-medium text-gray-700">
+                  Motivo da saída
+                </label>
+                <textarea
+                  value={motivoSaida}
+                  onChange={(e) => setMotivoSaida(e.target.value)}
+                  placeholder="Descreva o motivo do encerramento..."
                   rows={3}
                   autoFocus
                   className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-gray-400 focus:outline-none resize-none"
@@ -222,6 +268,52 @@ export function ServicoModalVincularPessoas({ servico, open, onClose }: Props) {
                   })}
                 </div>
               </section>
+
+              {/* Seção 1b: vínculos suspensos — reativar ou encerrar */}
+              {vinculosSuspensos.length > 0 && (
+                <section className="space-y-2">
+                  <p className="text-sm font-medium text-gray-700">
+                    Vínculos suspensos ({vinculosSuspensos.length})
+                  </p>
+                  <p className="text-xs text-gray-500">
+                    Vínculo suspenso bloqueia a criação de um novo: reative para retomar o
+                    atendimento ou encerre para liberar um novo vínculo.
+                  </p>
+                  <div className="space-y-1 max-h-48 overflow-y-auto">
+                    {vinculosSuspensos.map((v) => (
+                      <div
+                        key={v.id}
+                        className="flex items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3"
+                      >
+                        <div className="flex-1">
+                          <p className="text-sm font-medium text-gray-900">{v.pessoaNome}</p>
+                          <p className="text-xs text-gray-500">
+                            Desde {v.dataEntrada} ·{" "}
+                            <span className="font-medium text-amber-700">Suspenso</span>
+                          </p>
+                        </div>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={submitting}
+                          onClick={() => void reativarVinculo(v.id)}
+                        >
+                          Reativar
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={submitting}
+                          onClick={() => iniciarEncerramentoSuspenso(v.id)}
+                          className="text-red-600 hover:text-red-700"
+                        >
+                          Encerrar
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
 
               <div className="border-t border-gray-100" />
 
@@ -316,7 +408,7 @@ export function ServicoModalVincularPessoas({ servico, open, onClose }: Props) {
 
                     {pessoasDaFamilia.length === 0 ? (
                       <p className="text-sm text-gray-500 py-2">
-                        Todas as pessoas desta família já estão vinculadas a este serviço.
+                        Todas as pessoas desta família já estão vinculadas a este serviço (ativo ou suspenso).
                       </p>
                     ) : (
                       <>
@@ -384,7 +476,21 @@ export function ServicoModalVincularPessoas({ servico, open, onClose }: Props) {
 
         {/* Footer */}
         <div className="flex items-center justify-end gap-2 border-t border-gray-100 px-6 py-4">
-          {etapa === "confirmarDesligamento" ? (
+          {etapa === "confirmarEncerramentoSuspenso" ? (
+            <>
+              <Button variant="outline" onClick={cancelarEncerramentoSuspenso} disabled={submitting}>
+                Voltar
+              </Button>
+              <Button
+                onClick={() => void confirmarEncerramentoSuspenso()}
+                disabled={submitting || motivoSaida.trim() === ""}
+                className="gap-2"
+              >
+                {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                Confirmar encerramento
+              </Button>
+            </>
+          ) : etapa === "confirmarDesligamento" ? (
             <>
               <Button variant="outline" onClick={cancelarConfirmacao} disabled={submitting}>
                 Voltar

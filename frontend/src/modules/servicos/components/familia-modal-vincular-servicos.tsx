@@ -18,6 +18,10 @@ interface Props {
 
 export function FamiliaModalVincularServicos({ familia, open, onClose, vincular }: Props) {
   const {
+    vinculosSuspensos,
+    reativarVinculo,
+    iniciarDesligamento,
+    mensagem,
     servicosAtivos,
     loadingServicos,
     servicoSelecionadoId,
@@ -69,6 +73,12 @@ export function FamiliaModalVincularServicos({ familia, open, onClose, vincular 
             </div>
           )}
 
+          {mensagem && (
+            <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">
+              {mensagem}
+            </div>
+          )}
+
           {etapa === "confirmarDesligamento" ? (
             <div className="space-y-4">
               <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
@@ -95,6 +105,51 @@ export function FamiliaModalVincularServicos({ familia, open, onClose, vincular 
             </div>
           ) : (
             <>
+              {vinculosSuspensos.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-sm font-medium text-gray-700">
+                    Vínculos suspensos ({vinculosSuspensos.length})
+                  </p>
+                  <p className="text-xs text-gray-500">
+                    Vínculo suspenso bloqueia a criação de um novo: reative para retomar o
+                    atendimento ou encerre para liberar um novo vínculo.
+                  </p>
+                  <div className="space-y-1 max-h-48 overflow-y-auto">
+                    {vinculosSuspensos.map((v) => (
+                      <div
+                        key={v.id}
+                        className="flex items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3"
+                      >
+                        <div className="flex-1">
+                          <p className="text-sm font-medium text-gray-900">{v.pessoaNome}</p>
+                          <p className="text-xs text-gray-500">
+                            {v.servicoNome} · desde {v.dataEntrada} ·{" "}
+                            <span className="font-medium text-amber-700">Suspenso</span>
+                          </p>
+                        </div>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={submitting}
+                          onClick={() => void reativarVinculo(v.id)}
+                        >
+                          Reativar
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={submitting}
+                          onClick={() => iniciarDesligamento(v.id)}
+                          className="text-red-600 hover:text-red-700"
+                        >
+                          Encerrar
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div>
                 <label className="text-sm font-medium text-gray-700">Serviço</label>
                 {loadingServicos ? (

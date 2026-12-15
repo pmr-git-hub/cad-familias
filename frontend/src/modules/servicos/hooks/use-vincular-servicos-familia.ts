@@ -38,6 +38,8 @@ export function useVincularServicosFamilia(familia: FamiliaDTO | null, open: boo
   const [submitting, setSubmitting] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [sucesso, setSucesso] = useState<string | null>(null);
+  // mensagem de ação que NÃO fecha o modal (reativar suspenso)
+  const [mensagem, setMensagem] = useState<string | null>(null);
 
   const formKey = `${familia?.id ?? "none"}-${open}`;
   const [prevFormKey, setPrevFormKey] = useState(formKey);
@@ -50,6 +52,7 @@ export function useVincularServicosFamilia(familia: FamiliaDTO | null, open: boo
     setMotivoSaida("");
     setErro(null);
     setSucesso(null);
+    setMensagem(null);
   }
 
   async function recarregarVinculos() {
@@ -84,13 +87,25 @@ export function useVincularServicosFamilia(familia: FamiliaDTO | null, open: boo
       .finally(() => setLoadingServicos(false));
   }, [open]);
 
-  // pessoas já vinculadas (ATIVO) ao serviço selecionado — não devem aparecer para seleção
+  // vínculos suspensos dos membros — aparecem na tela com reativar/encerrar
+  const vinculosSuspensos = useMemo(() => {
+    const lista: VinculoPessoaServico[] = [];
+    Object.values(vinculosPorPessoa).forEach((vinculos) => {
+      vinculos.forEach((v) => {
+        if (v.status === "SUSPENSO") lista.push(v);
+      });
+    });
+    return lista;
+  }, [vinculosPorPessoa]);
+
+  // pessoas já vinculadas (ATIVO ou SUSPENSO) ao serviço selecionado — não devem
+  // aparecer para seleção; suspenso bloqueia novo vínculo e deve ser reativado
   const pessoaIdsJaVinculadasAoServico = useMemo(() => {
     if (!servicoSelecionadoId) return new Set<number>();
     const ids = new Set<number>();
     Object.values(vinculosPorPessoa).forEach((lista) => {
       lista.forEach((v) => {
-        if (v.servicoId === servicoSelecionadoId && v.status === "ATIVO") {
+        if (v.servicoId === servicoSelecionadoId && (v.status === "ATIVO" || v.status === "SUSPENSO")) {
           ids.add(v.pessoaId);
         }
       });
@@ -167,8 +182,26 @@ export function useVincularServicosFamilia(familia: FamiliaDTO | null, open: boo
     }
   }
 
+  async function reativarVinculo(vinculoId: number) {
+    try {
+      setSubmitting(true);
+      setErro(null);
+      setMensagem(null);
+      await vinculoServicoService.reativar(vinculoId);
+      setMensagem("Vínculo reativado com sucesso");
+      await recarregarVinculos();
+    } catch (err) {
+      setErro(err instanceof Error ? err.message : "Erro ao reativar vínculo");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return {
     membros,
+    vinculosSuspensos,
+    reativarVinculo,
+    mensagem,
     vinculosPorPessoa,
     loadingVinculos,
     servicosAtivos,

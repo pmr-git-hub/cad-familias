@@ -9,7 +9,13 @@ import {
   SEXO_LABELS,
   PARENTESCO_LABELS,
 } from "../types/familia";
-import { formatarTelefone } from "@/lib/formatacao";
+import {
+  aplicarTeclaMoeda,
+  formatarCpf,
+  formatarMoeda,
+  formatarTelefone,
+  parseMoeda,
+} from "@/lib/formatacao";
 
 interface Props {
   aberto: boolean;
@@ -36,7 +42,11 @@ const membroVazio: PessoaDTO = {
 export function MembroModal({ aberto, membroInicial, onSalvar, onFechar }: Props) {
   const [form, setForm] = useState<PessoaDTO>(() => {
     const inicial = membroInicial ?? membroVazio;
-    return { ...inicial, telefone: formatarTelefone(inicial.telefone) };
+    return {
+      ...inicial,
+      cpf: formatarCpf(inicial.cpf),
+      telefone: formatarTelefone(inicial.telefone),
+    };
   });
 
   if (!aberto) return null;
@@ -47,7 +57,12 @@ export function MembroModal({ aberto, membroInicial, onSalvar, onFechar }: Props
     const { name, value } = e.target;
     setForm((prev) => ({
       ...prev,
-      [name]: name === "telefone" ? formatarTelefone(value) : value,
+      [name]:
+        name === "telefone"
+          ? formatarTelefone(value)
+          : name === "cpf"
+            ? formatarCpf(value)
+            : value,
     }));
   };
 
@@ -99,8 +114,9 @@ export function MembroModal({ aberto, membroInicial, onSalvar, onFechar }: Props
                 value={form.cpf}
                 onChange={handleChange}
                 required
-                maxLength={11}
-                placeholder="00000000000"
+                inputMode="numeric"
+                maxLength={14}
+                placeholder="000.000.000-00"
                 className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono"
               />
             </div>
@@ -181,13 +197,21 @@ export function MembroModal({ aberto, membroInicial, onSalvar, onFechar }: Props
               </label>
               <input
                 name="rendaMensal"
-                type="number"
-                min={0}
-                value={form.rendaMensal ?? ""}
+                type="text"
+                inputMode="numeric"
+                value={formatarMoeda(form.rendaMensal)}
+                placeholder="R$ 0,00"
+                onKeyDown={(e) => {
+                  const novo = aplicarTeclaMoeda(form.rendaMensal, e.key);
+                  if (novo !== null) {
+                    e.preventDefault();
+                    setForm((prev) => ({ ...prev, rendaMensal: novo }));
+                  }
+                }}
                 onChange={(e) =>
                   setForm((prev) => ({
                     ...prev,
-                    rendaMensal: e.target.value ? Number(e.target.value) : undefined,
+                    rendaMensal: parseMoeda(e.target.value),
                   }))
                 }
                 className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500"

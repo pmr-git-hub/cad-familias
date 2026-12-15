@@ -7,6 +7,7 @@ import { Plus, Search } from "lucide-react";
 import { useFamilias } from "@/modules/familias/hooks/use-familias"; 
 import { FamiliaTable } from "@/modules/familias/components/familia-table"; 
 import { useState } from "react";
+import { apenasDigitos } from "@/lib/formatacao";
 
 export default function FamiliasPage() {
   const router = useRouter();
@@ -15,9 +16,11 @@ export default function FamiliasPage() {
 
   const familiasFiltradas = familias.filter((f) => {
     const termo = busca.toLowerCase();
+    const termoDigitos = apenasDigitos(busca);
     return (
       f.pessoaReferencia?.nome?.toLowerCase().includes(termo) ||
-      f.pessoaReferencia?.cpf?.includes(termo) ||
+      (termoDigitos !== "" &&
+        apenasDigitos(f.pessoaReferencia?.cpf).includes(termoDigitos)) ||
       f.codigoCadunico?.toLowerCase().includes(termo)
     );
   });

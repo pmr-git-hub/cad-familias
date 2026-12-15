@@ -10,6 +10,7 @@ import type {
   TecnicoFormData,
   Especialidade,
 } from "./../types/tecnicos";
+import { apenasDigitos, formatarCpf } from "@/lib/formatacao";
 
 interface EquipamentoOption {
   id: number;
@@ -43,7 +44,7 @@ function TecnicoFormContent({
   const isEditing = !!tecnico;
 
   const [nome, setNome] = useState(tecnico?.nome ?? "");
-  const [cpf, setCpf] = useState(tecnico?.cpf ?? "");
+  const [cpf, setCpf] = useState(formatarCpf(tecnico?.cpf));
   const [registroProfissional, setRegistroProfissional] = useState(
     tecnico?.registroProfissional ?? ""
   );
@@ -107,7 +108,7 @@ function TecnicoFormContent({
     // Sempre manda os equipamentoIds selecionados
     onSubmit({
       nome,
-      cpf,
+      cpf: apenasDigitos(cpf),
       registroProfissional,
       especialidade,
       equipamentoIds: selectedIds,
@@ -142,7 +143,9 @@ function TecnicoFormContent({
             <Input
               id="cpf"
               value={cpf}
-              onChange={(e) => setCpf(e.target.value)}
+              onChange={(e) => setCpf(formatarCpf(e.target.value))}
+              inputMode="numeric"
+              maxLength={14}
               placeholder="000.000.000-00"
               required
             />

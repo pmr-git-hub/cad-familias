@@ -10,7 +10,7 @@ import {
   SITUACAO_LABELS,
   SITUACAO_COLORS,
 } from "../types/familia";
-import { formatarTelefone } from "@/lib/formatacao";
+import { formatarCpf, formatarMoeda, formatarTelefone } from "@/lib/formatacao";
 
 interface Props {
   familias: FamiliaDTO[];
@@ -51,13 +51,7 @@ export function FamiliaTable({ familias, loading }: Props) {
     );
   }
 
-  const formatCpf = (cpf: string) =>
-    cpf?.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4") ?? "—";
-
-  const formatRenda = (valor?: number) =>
-    valor != null
-      ? valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
-      : "—";
+  const formatRenda = (valor?: number) => formatarMoeda(valor) || "—";
 
   const calcularIdade = (dataNascimento?: string) => {
     if (!dataNascimento) return null;
@@ -113,7 +107,7 @@ export function FamiliaTable({ familias, loading }: Props) {
                     {f.pessoaReferencia?.nome ?? "—"}
                   </td>
                   <td className="px-4 py-3 text-gray-600 font-mono">
-                    {formatCpf(f.pessoaReferencia?.cpf)}
+                    {formatarCpf(f.pessoaReferencia?.cpf) || "—"}
                   </td>
                   <td className="px-4 py-3 text-gray-600">
                     {formatarTelefone(f.pessoaReferencia?.telefone) || "—"}

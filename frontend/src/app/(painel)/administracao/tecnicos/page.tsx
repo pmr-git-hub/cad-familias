@@ -18,6 +18,7 @@ import { TecnicoModalMudarStatus } from "@/modules/tecnicos/components/tecnico-m
 import { useTecnicosPage } from "@/modules/tecnicos/hooks/use-tecnicos-page";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { useEquipamentos } from "@/modules/equipamentos/hooks/use-equipamentos";
+import { formatarCpf } from "@/lib/formatacao";
 
 export default function TecnicosPage() {
   const {
@@ -157,7 +158,7 @@ export default function TecnicosPage() {
                     {tec.nome}
                   </td>
                   <td className="px-6 py-4 text-sm text-gray-500">
-                    {tec.cpf}
+                    {formatarCpf(tec.cpf)}
                   </td>
                   <td className="px-6 py-4">
                     <span className="inline-flex items-center rounded-md bg-purple-50 px-2 py-1 text-xs font-medium text-purple-700 ring-1 ring-purple-700/10">

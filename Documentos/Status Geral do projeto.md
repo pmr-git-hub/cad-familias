@@ -1684,7 +1684,7 @@ Revisado na v2.4 (14/12/2026), depois do squash/equalização (PR nº 1). O que 
 
 ### D. Formulário de Família (`familia-form.tsx`) — divergências confirmadas com o backend
 
-1. **Renda:** o form trata o valor como reais, sem conversão; a unidade esperada pelo backend (centavos ou reais) não está documentada no código. Definir a convenção e converter num dos lados.
+1. **Renda:** convenção definida em 15/12/2026 — a renda é guardada em reais inteiros, sem centavos (`Long` no backend); o form mostra máscara de moeda (digitar 800 exibe R$ 800,00 e envia 800). Se um dia precisar de centavos, é mudança de banco e backend.
 2. **CPF obrigatório só no frontend:** o form exige CPF da referência e dos membros, mas no backend ele é opcional e sem validação. Decidir onde a regra mora.
 3. **Tratamento de erro:** o `catch` exibe mensagem genérica e ignora o `ApiError.message` do backend (ex.: CPF duplicado).
 
@@ -1695,6 +1695,7 @@ Revisado na v2.4 (14/12/2026), depois do squash/equalização (PR nº 1). O que 
 
 ### Resolvido depois da v2.4
 
+- **Máscaras no frontend (15/12/2026):** telefone, CEP, CPF e renda formatados na digitação e na exibição (formulário de família, modal de membro, detalhe, listagens, equipamento e técnico), com utilitário único em `frontend/src/lib/formatacao.ts`. Para a API continua indo só dígitos em telefone, CEP e CPF, como já era, e a busca por CPF aceita com ou sem máscara. A renda usa máscara de moeda e segue em reais inteiros, sem centavos (ver item D.1).
 - **Frontend de `tipo_acompanhamento` alinhado (15/12/2026):** o formulário de serviço passou a oferecer o conjunto atual (`GERAL`, `GESTACAO`, `SAUDE_MENTAL`, `DEPENDENCIA_QUIMICA`, `IDOSO`, `CRIANCA_ADOLESCENTE`), igual ao enum Java e ao banco; o aviso de criação automática de módulo ficou só para `GESTACAO`, que é o único tipo com esse comportamento.
 - **Vínculo SUSPENSO com caminho de saída (15/12/2026):** a criação de vínculo (pessoa×serviço e família×programa) recusa com mensagem orientando reativar quando já existe vínculo suspenso para o par, em vez de estourar na constraint; encerrar (desligar) passou a aceitar vínculo ATIVO ou SUSPENSO direto, sem precisar reativar antes; e as telas de vínculo de serviço (modal do serviço e modal da família) listam os suspensos com status visível e ações de reativar/encerrar; os vínculos ativos também têm botão de suspender nos dois modais, com confirmação. O módulo de programas ainda não tem tela de vínculos — no backend o comportamento já vale para `vinculo_familia_programa`.
 

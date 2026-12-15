@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useTecnicos } from "./use-tecnicos";
 import type { Tecnico, TecnicoFormData } from "./../types/tecnicos";
+import { apenasDigitos } from "@/lib/formatacao";
 
 export function useTecnicosPage() {
   const {
@@ -24,6 +25,7 @@ export function useTecnicosPage() {
 
   const filtrados = tecnicos.filter((t) => {
     const termo = busca.toLowerCase();
+    const termoDigitos = apenasDigitos(busca);
     const equipamentosStr = t.equipamentos
       .map((e) => e.nomeEquipamento)
       .join(" ")
@@ -31,7 +33,7 @@ export function useTecnicosPage() {
 
     return (
       t.nome.toLowerCase().includes(termo) ||
-      t.cpf.includes(termo) ||
+      (termoDigitos !== "" && apenasDigitos(t.cpf).includes(termoDigitos)) ||
       t.especialidade.toLowerCase().includes(termo) ||
       equipamentosStr.includes(termo)
     );

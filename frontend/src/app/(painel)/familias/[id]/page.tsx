@@ -5,7 +5,7 @@ import { useParams } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
 import { familiaService } from "@/modules/familias/services/familia-service"
 import { SITUACAO_LABELS, SITUACAO_COLORS, SEXO_LABELS, PARENTESCO_LABELS } from "@/modules/familias/types/familia"
-import { formatarTelefone } from "@/lib/formatacao"
+import { formatarCpf, formatarMoeda, formatarTelefone } from "@/lib/formatacao"
 
 export default function FamiliaDetalhePage() {
   const { id } = useParams<{ id: string }>()
@@ -33,7 +33,7 @@ export default function FamiliaDetalhePage() {
         )}
         {rendaFamiliar !== undefined && (
           <span className="text-xs text-gray-500">
-            Renda familiar: R$ {rendaFamiliar.toFixed(2)}
+            Renda familiar: {formatarMoeda(rendaFamiliar)}
           </span>
         )}
       </div>
@@ -63,14 +63,14 @@ function PessoaInfo({ pessoa }: { pessoa: import("@/modules/familias/types/famil
   return (
     <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm text-gray-600">
       <Campo label="Nome"       valor={pessoa.nome} />
-      <Campo label="CPF"        valor={pessoa.cpf} />
+      <Campo label="CPF"        valor={formatarCpf(pessoa.cpf)} />
       {pessoa.nis && <Campo label="NIS" valor={pessoa.nis} />}
       <Campo label="Sexo"       valor={SEXO_LABELS[pessoa.sexo]} />
       <Campo label="Parentesco" valor={PARENTESCO_LABELS[pessoa.parentesco]} />
       <Campo label="Nascimento" valor={new Date(pessoa.dataNascimento).toLocaleDateString("pt-BR")} />
       {pessoa.telefone && <Campo label="Telefone" valor={formatarTelefone(pessoa.telefone)} />}
       {pessoa.rendaMensal !== undefined && (
-        <Campo label="Renda" valor={`R$ ${pessoa.rendaMensal.toFixed(2)}`} />
+        <Campo label="Renda" valor={formatarMoeda(pessoa.rendaMensal)} />
       )}
     </div>
   )

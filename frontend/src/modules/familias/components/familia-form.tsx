@@ -9,8 +9,12 @@ import { Trash2, Pencil, Plus, UserPlus } from "lucide-react";
 import { familiaService } from "../services/familia-service";
 import {
   apenasDigitos,
+  aplicarTeclaMoeda,
   formatarCep,
+  formatarCpf,
+  formatarMoeda,
   formatarTelefone,
+  parseMoeda,
 } from "@/lib/formatacao";
 import { MembroModal } from "./membro-modal";
 import {
@@ -31,8 +35,6 @@ interface Props {
 
 /* ── helpers para nunca passar null a inputs ── */
 const s = (valor: string | null | undefined): string => valor ?? "";
-const n = (valor: number | null | undefined): number | "" =>
-  valor != null ? valor : "";
 
 const enderecoVazio: EnderecoDTO = {
   logradouro: "",
@@ -66,7 +68,7 @@ function sanitizePessoa(p: PessoaDTO): PessoaDTO {
   return {
     ...p,
     nome: s(p.nome),
-    cpf: s(p.cpf),
+    cpf: formatarCpf(p.cpf),
     nis: s(p.nis),
     telefone: formatarTelefone(p.telefone),
     dataNascimento: s(p.dataNascimento),
@@ -132,7 +134,12 @@ export function FamiliaForm({ familiaInicial }: Props) {
     const { name, value } = e.target;
     setReferencia((prev) => ({
       ...prev,
-      [name]: name === "telefone" ? formatarTelefone(value) : value,
+      [name]:
+        name === "telefone"
+          ? formatarTelefone(value)
+          : name === "cpf"
+            ? formatarCpf(value)
+            : value,
     }));
   };
 
@@ -188,12 +195,14 @@ export function FamiliaForm({ familiaInicial }: Props) {
       ...(familiaInicial?.id ? { id: familiaInicial.id } : {}),
       pessoaReferencia: {
         ...referencia,
+        cpf: apenasDigitos(referencia.cpf),
         telefone: apenasDigitos(referencia.telefone),
         referencia: true,
         endereco: { ...endereco, cep: apenasDigitos(endereco.cep) },
       },
       membrosDaFamilia: membros.map((m) => ({
         ...m,
+        cpf: apenasDigitos(m.cpf),
         telefone: apenasDigitos(m.telefone),
         referencia: false,
       })),
@@ -251,8 +260,9 @@ export function FamiliaForm({ familiaInicial }: Props) {
                 value={s(referencia.cpf)}
                 onChange={handleRef}
                 required
-                maxLength={11}
-                placeholder="00000000000"
+                inputMode="numeric"
+                maxLength={14}
+                placeholder="000.000.000-00"
                 className={`${inputClass} font-mono`}
               />
             </div>
@@ -302,15 +312,21 @@ export function FamiliaForm({ familiaInicial }: Props) {
               <label className={labelClass}>Renda Mensal</label>
               <input
                 name="rendaMensal"
-                type="number"
-                min={0}
-                value={n(referencia.rendaMensal)}
+                type="text"
+                inputMode="numeric"
+                value={formatarMoeda(referencia.rendaMensal)}
+                placeholder="R$ 0,00"
+                onKeyDown={(e) => {
+                  const novo = aplicarTeclaMoeda(referencia.rendaMensal, e.key);
+                  if (novo !== null) {
+                    e.preventDefault();
+                    setReferencia((prev) => ({ ...prev, rendaMensal: novo }));
+                  }
+                }}
                 onChange={(e) =>
                   setReferencia((prev) => ({
                     ...prev,
-                    rendaMensal: e.target.value
-                      ? Number(e.target.value)
-                      : undefined,
+                    rendaMensal: parseMoeda(e.target.value),
                   }))
                 }
                 className={inputClass}
@@ -516,7 +532,7 @@ export function FamiliaForm({ familiaInicial }: Props) {
                           {m.nome}
                         </td>
                         <td className="px-4 py-3 text-gray-600 font-mono">
-                          {m.cpf}
+                          {formatarCpf(m.cpf)}
                         </td>
                         <td className="px-4 py-3 text-gray-600">
                           {PARENTESCO_LABELS[m.parentesco] ?? m.parentesco}
@@ -525,12 +541,7 @@ export function FamiliaForm({ familiaInicial }: Props) {
                           {idade} anos
                         </td>
                         <td className="px-4 py-3 text-gray-600">
-                          {m.rendaMensal != null
-                            ? m.rendaMensal.toLocaleString("pt-BR", {
-                                style: "currency",
-                                currency: "BRL",
-                              })
-                            : "—"}
+                          {formatarMoeda(m.rendaMensal) || "—"}
                         </td>
                         <td className="px-4 py-3 text-right space-x-1">
                           <button
@@ -595,10 +606,7 @@ export function FamiliaForm({ familiaInicial }: Props) {
             <div>
               <label className={labelClass}>Renda Familiar (calculada)</label>
               <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm font-semibold text-green-700">
-                {rendaTotal.toLocaleString("pt-BR", {
-                  style: "currency",
-                  currency: "BRL",
-                })}
+                {formatarMoeda(rendaTotal)}
               </div>
             </div>
           </div>

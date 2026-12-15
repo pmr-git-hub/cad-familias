@@ -9,7 +9,7 @@ import type { Servico } from "../types/servico";
 import type { VinculoPessoaServico } from "../types/vinculo-servico";
 import type { FamiliaDTO, PessoaDTO } from "../../familias/types/familia";
 
-type Etapa = "lista" | "confirmarDesligamento";
+type Etapa = "lista" | "confirmarDesligamento" | "confirmarSuspensao";
 
 export function useVincularServicosFamilia(familia: FamiliaDTO | null, open: boolean) {
   const membros: PessoaDTO[] = useMemo(() => {
@@ -32,6 +32,7 @@ export function useVincularServicosFamilia(familia: FamiliaDTO | null, open: boo
 
   // --- desligamento ---
   const [vinculoIdParaDesligar, setVinculoIdParaDesligar] = useState<number | null>(null);
+  const [vinculoIdParaSuspender, setVinculoIdParaSuspender] = useState<number | null>(null);
   const [etapa, setEtapa] = useState<Etapa>("lista");
   const [motivoSaida, setMotivoSaida] = useState("");
 
@@ -48,6 +49,7 @@ export function useVincularServicosFamilia(familia: FamiliaDTO | null, open: boo
     setServicoSelecionadoId(null);
     setPessoaIdsParaVincular(new Set());
     setVinculoIdParaDesligar(null);
+    setVinculoIdParaSuspender(null);
     setEtapa("lista");
     setMotivoSaida("");
     setErro(null);
@@ -93,6 +95,17 @@ export function useVincularServicosFamilia(familia: FamiliaDTO | null, open: boo
     Object.values(vinculosPorPessoa).forEach((vinculos) => {
       vinculos.forEach((v) => {
         if (v.status === "SUSPENSO") lista.push(v);
+      });
+    });
+    return lista;
+  }, [vinculosPorPessoa]);
+
+  // vínculos ativos dos membros — aparecem na tela com a ação de suspender
+  const vinculosAtivos = useMemo(() => {
+    const lista: VinculoPessoaServico[] = [];
+    Object.values(vinculosPorPessoa).forEach((vinculos) => {
+      vinculos.forEach((v) => {
+        if (v.status === "ATIVO") lista.push(v);
       });
     });
     return lista;
@@ -182,6 +195,33 @@ export function useVincularServicosFamilia(familia: FamiliaDTO | null, open: boo
     }
   }
 
+  function iniciarSuspensao(vinculoId: number) {
+    setVinculoIdParaSuspender(vinculoId);
+    setEtapa("confirmarSuspensao");
+  }
+
+  function cancelarSuspensao() {
+    setVinculoIdParaSuspender(null);
+    setEtapa("lista");
+  }
+
+  async function confirmarSuspensao() {
+    if (!vinculoIdParaSuspender) return;
+    try {
+      setSubmitting(true);
+      setErro(null);
+      setMensagem(null);
+      await vinculoServicoService.suspender(vinculoIdParaSuspender);
+      setMensagem("Vínculo suspenso com sucesso");
+      cancelarSuspensao();
+      await recarregarVinculos();
+    } catch (err) {
+      setErro(err instanceof Error ? err.message : "Erro ao suspender vínculo");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   async function reativarVinculo(vinculoId: number) {
     try {
       setSubmitting(true);
@@ -199,7 +239,11 @@ export function useVincularServicosFamilia(familia: FamiliaDTO | null, open: boo
 
   return {
     membros,
+    vinculosAtivos,
     vinculosSuspensos,
+    iniciarSuspensao,
+    cancelarSuspensao,
+    confirmarSuspensao,
     reativarVinculo,
     mensagem,
     vinculosPorPessoa,

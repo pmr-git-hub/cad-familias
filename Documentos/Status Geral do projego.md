@@ -1,8 +1,10 @@
 # RESUMO GERAL DO PROJETO - CAD RIBEIRÃO
 
 **Sistema de Gestão Socioassistencial**
-**Versão**: 2.3
-**Última atualização**: 11/11/2026
+**Versão**: 2.4
+**Última atualização**: 14/12/2026
+
+> **Mudança principal desta versão:** squash da cadeia de migrations e equalização completa entre banco, migrations e entidades Java (PR nº 1, mergeado em 14/12/2026). A cadeia antiga (V2–V22, sem V1) foi substituída por uma nova `V1__schema_inicial.sql` + `V2__dados_iniciais.sql`; o banco de desenvolvimento foi recriado, a aplicação subiu sem erros e o login do admin de primeiro acesso foi confirmado. Detalhes nas seções 6, 10, 11 e 12.
 
 > Legenda de marcação: ⚠️ = informação pendente de confirmação no código (ver seção 12).
 
@@ -37,7 +39,7 @@ Sistema de **Gestão Socioassistencial** desenvolvido para acompanhamento de fam
 - Prontuários e atendimentos
 - Encaminhamentos entre equipamentos
 - Vínculos com programas sociais e serviços
-- Acompanhamento especializado (Gestação, MSE, Trabalho Infantil)
+- Acompanhamento especializado (Gestação; demais tipos de acompanhamento classificam o serviço — ver entidade Serviço)
 - Auditoria completa de todas as operações
 
 ---
@@ -227,7 +229,7 @@ Sistema de **Gestão Socioassistencial** desenvolvido para acompanhamento de fam
 | Gestacao | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Em desenvolvimento e teste |
 | GestacaoAcompanhamento | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Em desenvolvimento e teste |
 
-**Observação — Gestação:** as migrations V18 e V19 já estão aplicadas. A funcionalidade como um todo ainda está em desenvolvimento e teste; as regras de negócio 19 a 23 permanecem 🔄 até a validação final.
+**Observação — Gestação:** as tabelas `gestacao` e `gestacao_acompanhamento` fazem parte do schema inicial (nova V1). A funcionalidade como um todo ainda está em desenvolvimento e teste; as regras de negócio 19 a 23 permanecem 🔄 até a validação final.
 
 ### FRONTEND - CRUD IMPLEMENTADOS
 
@@ -323,7 +325,7 @@ Sistema de **Gestão Socioassistencial** desenvolvido para acompanhamento de fam
 | atualizado_em | DATETIME | ❌ | Data da última atualização |
 | atualizado_por | BIGINT | ❌ | Usuário que atualizou |
 
-> ⚠️ Os valores dos enums `parentesco` e `localizacao_domicilio`, e a unidade de `renda_mensal`, divergem do que o formulário do frontend envia (ver seção 12).
+> ⚠️ Os valores do enum `localizacao_domicilio` e a unidade de `renda_mensal` ainda divergem do que o formulário do frontend envia (ver seção 12). O `parentesco` já foi alinhado entre frontend e backend, e o backend força `parentesco = null` na pessoa de referência.
 
 **Relacionamentos:**
 
@@ -430,7 +432,7 @@ Sistema de **Gestão Socioassistencial** desenvolvido para acompanhamento de fam
 
 **Regras:**
 
-- Constraint única: (tecnico_id, equipamento_id, ativo) ⚠️ impede dois vínculos inativos do mesmo par (ver seção 12)
+- Constraint única sobre coluna gerada (`vinculo_ativo_key`): no máximo um vínculo **ativo** por par (técnico, equipamento); vínculos inativos anteriores não bloqueiam um novo vínculo (histórico preservado)
 - Um técnico pode ter múltiplos vínculos ativos (um por equipamento)
 - data_fim = null indica vínculo ativo
 
@@ -481,14 +483,16 @@ Sistema de **Gestão Socioassistencial** desenvolvido para acompanhamento de fam
 | dia_semana | VARCHAR(100) | ❌ | Ex.: "segunda, quarta" |
 | horario | VARCHAR(100) | ❌ | Ex.: "14h às 16h" |
 | tem_lista_presenca | BOOLEAN | ✅ | Se o serviço gera lista de presença/chamada |
-| tipo_acompanhamento | ENUM | ✅ | NENHUM, GESTACAO, MSE, TRABALHO_INFANTIL |
+| tipo_acompanhamento | ENUM | ✅ | GERAL, GESTACAO, SAUDE_MENTAL, DEPENDENCIA_QUIMICA, IDOSO, CRIANCA_ADOLESCENTE (conjunto canônico do enum Java, decisão de 14/12/2026) |
 | ativo | BOOLEAN | ✅ | Se está em funcionamento |
 | criado_em | TIMESTAMP | ✅ | Data de cadastro |
 | criado_por | BIGINT | ✅ | Usuário que cadastrou |
 | atualizado_em | TIMESTAMP | ❌ | Data da última atualização |
 | atualizado_por | BIGINT | ❌ | Usuário que atualizou |
 
-> ⚠️ **Nome físico da tabela:** a convenção é singular (`servico`), mas índices e constraints referenciam `servicos`. Confirmar o `@Table(name = ...)` da entidade e `SHOW TABLES LIKE 'servico%'` (ver seção 12).
+> **Nome físico da tabela:** `servico` (singular, como as demais). O nome antigo `servicos` foi renomeado ainda na cadeia antiga de migrations e não existe mais.
+>
+> ⚠️ O formulário de serviço no frontend ainda oferece o conjunto antigo de `tipo_acompanhamento` (`GERAL`, `GESTACAO`, `MSE`, `TRABALHO_INFANTIL`), divergente do enum/banco atuais — alinhar as opções da tela (ver seção 12).
 
 **Relacionamentos:**
 
@@ -505,10 +509,9 @@ Sistema de **Gestão Socioassistencial** desenvolvido para acompanhamento de fam
 
 | Valor | Comportamento |
 | --- | --- |
-| NENHUM | Apenas vínculo + presença (se habilitado) |
+| GERAL | Apenas vínculo + presença (se habilitado) |
 | GESTACAO | Ao vincular pessoa, cria Gestacao automaticamente |
-| MSE | Ao vincular pessoa, cria módulo de medida socioeducativa (futuro) |
-| TRABALHO_INFANTIL | Ao vincular pessoa, cria módulo de trabalho infantil (futuro) |
+| SAUDE_MENTAL, DEPENDENCIA_QUIMICA, IDOSO, CRIANCA_ADOLESCENTE | Classificação do público do serviço; nenhum módulo automático é criado hoje |
 
 **Validação de dados faltantes:**
 
@@ -517,8 +520,6 @@ O sistema não bloqueia o vínculo, mas retorna alertas no response caso campos 
 | tipo_acompanhamento | Campos verificados |
 | --- | --- |
 | GESTACAO | data_nascimento, sexo |
-| MSE | cpf, data_nascimento |
-| TRABALHO_INFANTIL | data_nascimento |
 
 ### 8. VINCULO_PESSOA_SERVICO
 
@@ -542,16 +543,16 @@ O sistema não bloqueia o vínculo, mas retorna alertas no response caso campos 
 
 **Constraints:**
 
-- Unique: (pessoa_id, servico_id, status) ⚠️ impede dois vínculos CANCELADO da mesma pessoa no mesmo serviço (ver seção 12)
+- Unique sobre coluna gerada (`vinculo_ativo_key`): no máximo um vínculo **ATIVO ou SUSPENSO** por par (pessoa, serviço). Vínculos CANCELADO não bloqueiam — o segundo ciclo de entrada e saída funciona e o histórico é preservado. ⚠️ Falta caminho na tela/serviço para reativar ou encerrar um vínculo SUSPENSO (ver seção 12)
 
 **Regras:**
 
 - data_entrada padrão = data atual
 - Status padrão = ATIVO
 - Validação de faixa etária (se definida no serviço)
-- Se o serviço tiver tipo_acompanhamento != NENHUM, o módulo correspondente é criado automaticamente após a criação do vínculo
+- Se o serviço tiver tipo_acompanhamento = GESTACAO, a Gestacao correspondente é criada automaticamente após a criação do vínculo
 
-**Response do POST (quando tipo_acompanhamento != NENHUM):**
+**Response do POST (quando tipo_acompanhamento = GESTACAO):**
 
 ```json
 {
@@ -664,7 +665,7 @@ O sistema não bloqueia o vínculo, mas retorna alertas no response caso campos 
 
 **Constraints:**
 
-- Unique: (familia_id, programa_id) ⚠️ impede reingresso da família no mesmo programa (ver seção 12)
+- Unique sobre coluna gerada (`vinculo_ativo_key`): no máximo um vínculo **ATIVO ou SUSPENSO** por par (família, programa). Vínculos CANCELADO não bloqueiam o reingresso da família no programa. ⚠️ Falta caminho na tela/serviço para reativar ou encerrar um vínculo SUSPENSO (ver seção 12)
 
 ### 13. PRONTUÁRIO
 
@@ -1041,7 +1042,7 @@ if (!vinculado) {
 **Nomenclatura (backend):**
 
 - Entidades: PascalCase, singular (ex.: Familia, Pessoa)
-- Tabelas: snake_case, singular (ex.: familia, pessoa) ⚠️ exceção a confirmar: `servicos`
+- Tabelas: snake_case, singular (ex.: familia, pessoa, servico)
 - Repositories: [Entidade]Repository (ex.: FamiliaRepository)
 - Services: [Entidade]Service (ex.: FamiliaService)
 - Controllers: [Entidade]Controller (ex.: FamiliaController)
@@ -1064,11 +1065,13 @@ if (!vinculado) {
 
 `V[número]__[descrição].sql`
 
-Exemplos:
+Exemplos (cadeia atual, pós-squash de 14/12/2026):
 
-- `V1__criar_tabela_equipamento.sql`
-- `V2__criar_tabela_tecnico.sql`
-- `V12__adicionar_servico_e_programa_em_atendimento.sql`
+- `V1__schema_inicial.sql` — schema completo das 16 tabelas, equalizado
+- `V2__dados_iniciais.sql` — sem inserts; registra a decisão de não haver seed
+- A próxima mudança de schema entra como `V3__descricao.sql`, e assim por diante
+
+> A cadeia antiga (V2–V22, sem V1) foi removida no squash e está preservada apenas no histórico do Git. Nunca editar a V1/V2 já aplicadas.
 
 **Regras:**
 
@@ -1083,7 +1086,7 @@ Exemplos:
 ```sql
 -- V[N]__[descrição].sql
 
-CREATE TABLE IF NOT EXISTS nome_tabela (
+CREATE TABLE nome_tabela (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     campo VARCHAR(255) NOT NULL,
     criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -1103,9 +1106,9 @@ ADD CONSTRAINT fk_nome_tabela_outra
 
 | # | Regra | Status | Observação |
 | --- | --- | --- | --- |
-| 1 | Apenas uma pessoa de referência por família | ✅ | Validado no Service (sem constraint desde a V6) |
+| 1 | Apenas uma pessoa de referência ativa por família | ✅ | Constraint no banco (coluna gerada `referencia_ativa_key` + UNIQUE) e validação no Service |
 | 2 | Pessoa de referência deve ter endereço | ✅ | Validado no Service |
-| 3 | Parentesco é null quando is_referencia = true | ✅ | Validado no Service ⚠️ o formulário envia `RESPONSAVEL` |
+| 3 | Parentesco é null quando is_referencia = true | ✅ | Backend força `parentesco = null` na referência; frontend e backend com os mesmos valores de parentesco |
 | 4 | CPF único quando informado | ✅ | Constraint UNIQUE |
 | 5 | Técnico vinculado a múltiplos equipamentos | ✅ | Tabela TecnicoEquipamento |
 | 6 | Histórico nunca é apagado | ✅ | Soft delete via status |
@@ -1114,7 +1117,7 @@ ADD CONSTRAINT fk_nome_tabela_outra
 | 9 | Atendimento em grupo pode ter servico_id | ✅ | Campo opcional |
 | 10 | Atendimento relacionado a programa pode ter programa_id | ✅ | Campo opcional |
 | 11 | Validação de faixa etária em VinculoPessoaServico | ✅ | Validado no Service |
-| 12 | Não permitir vínculo duplicado ativo | ✅ | Constraint UNIQUE |
+| 12 | Não permitir vínculo duplicado bloqueante | ✅ | Constraint UNIQUE sobre coluna gerada: ATIVO e SUSPENSO bloqueiam novo vínculo; CANCELADO não bloqueia (reingresso permitido). Decisão de 14/12/2026 — revisitar se o usuário final pedir mudança |
 | 13 | Todas as ações são auditadas | ✅ | AuditService centralizado |
 | 14 | Senhas nunca salvas em texto puro | ✅ | BCrypt |
 | 15 | Todo usuário vinculado a um técnico | ✅ | FK obrigatória + UNIQUE |
@@ -1456,49 +1459,39 @@ Os dois padrões coexistem hoje, conforme o tipo de módulo:
 
 ### CONFIGURAÇÃO
 
-**MySQL 8.0:**
+**MySQL 8.0**, configuração em YAML por perfil (`application.yml`, `application-local.yml`, `application-docker.yml`):
 
-```properties
-# application.properties
-spring.datasource.url=jdbc:mysql://localhost:3306/cad_familias
-spring.datasource.username=root
-spring.datasource.password=sua_senha
-spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
-
-# JPA
-spring.jpa.hibernate.ddl-auto=none
-spring.jpa.show-sql=false
-spring.jpa.properties.hibernate.format_sql=true
-
-# Flyway
-spring.flyway.enabled=true
-spring.flyway.locations=classpath:db/migration
-spring.flyway.baseline-on-migrate=true
+```yaml
+spring:
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:local}   # local é o perfil padrão de desenvolvimento
+  datasource:
+    url: jdbc:mysql://localhost:3306/cad_familias
+    username: ${DATABASE_USERNAME:root}
+    # senha via variável de ambiente — nunca versionar credencial real
+  jpa:
+    hibernate:
+      ddl-auto: validate   # o Hibernate confere o schema, quem cria é o Flyway
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
 ```
+
+- Sem `baseline-on-migrate`: a cadeia atual começa na V1 e um banco vazio sobe só pelas migrations.
+- Schema com collation uniforme `utf8mb4_0900_ai_ci`, nomes padronizados de FKs/constraints/índices (`fk_`, `uk_`/`uq_`, `idx_`, `ck_`) e enums do Java como ENUM no banco.
+- **Zero `ON DELETE CASCADE`**: `RESTRICT` é a regra (histórico preservado); única exceção `atendimento.servico_id/programa_id` com `SET NULL`.
+- Só existe o banco de **desenvolvimento** (único desenvolvedor); ele foi recriado em 14/12/2026 após o squash, com backup prévio, e a aplicação subiu sem erros. Ainda pendentes: rodar `Documentos/validacao-pos-squash.sql` e os smoke tests do roteiro em `Documentos/Equalizacao-Squash.md`.
 
 ### MIGRATIONS APLICADAS
 
+Cadeia atual (pós-squash de 14/12/2026, PR nº 1):
+
 | Versão | Descrição | Status |
 | --- | --- | --- |
-| V1 | Criação inicial (fora do Flyway) | ✅ |
-| V2 | Refactor familia/pessoa | ✅ |
-| V3 | Ajuste coluna criado_em em usuario | ✅ |
-| V4 | Update table equipamento | ✅ |
-| V5 | Update table usuario drop nome | ✅ |
-| V6 | Remove constraint referencia por familia | ✅ |
-| V7 | Add modalidade to atendimento | ✅ |
-| V8 | Create tecnico equipamento | ✅ |
-| V9 | Remover equipamento_id de tecnico | ✅ |
-| V10 | Insert table servico | ✅ |
-| V11 | Add motivo encerramento prontuario | ✅ |
-| V12 | Criar tabela vinculo_pessoa_servico | ✅ |
-| V13 | Adicionar servico e programa em atendimento | ✅ |
-| V14 | Criar tabela programa_social | ✅ |
-| V15 | Criar tabela vinculo_familia_programa | ✅ |
-| V16 | Criar tabela audit_log | ✅ |
-| V17 | Adicionar tem_lista_presenca e tipo_acompanhamento em servicos | ✅ |
-| V18 | Criar tabela gestacao | ✅ (funcionalidade em teste) |
-| V19 | Criar tabela gestacao_acompanhamento | ✅ (funcionalidade em teste) |
+| V1 | Schema inicial completo: 16 tabelas equalizadas, constraints B1–B4 por coluna gerada + UNIQUE, SUSPENSO bloqueando novos vínculos, `tipo_acompanhamento` no conjunto do Java, zero CASCADE | ✅ aplicada no banco de desenvolvimento recriado |
+| V2 | Dados iniciais — intencionalmente sem inserts (não há seed; o primeiro admin nasce pelo `AdminBootstrapRunner`) | ✅ aplicada |
+
+> **Histórico:** a cadeia antiga ia de V2 a V22 sem nunca ter tido uma V1 (o schema inicial nasceu fora do Flyway), então um banco vazio não subia pelas migrations e banco, migrations e entidades divergiam em vários pontos. Como só existia o banco de desenvolvimento e os dados eram descartáveis, a cadeia foi recomeçada do zero (squash). As migrations antigas foram removidas da pasta `db/migration` e estão preservadas no histórico do Git. Próximas mudanças de schema: V3, V4, ... — nunca editar V1/V2 já aplicadas.
 
 ### ÍNDICES CRIADOS
 
@@ -1517,37 +1510,50 @@ spring.flyway.baseline-on-migrate=true
 CREATE INDEX idx_pessoa_cpf ON pessoa(cpf);
 CREATE INDEX idx_atendimento_prontuario ON atendimento(prontuario_id);
 CREATE INDEX idx_vinculo_pessoa_servico_status ON vinculo_pessoa_servico(status);
-CREATE INDEX idx_servicos_equipamento_id ON servicos(equipamento_id);
+CREATE INDEX idx_servico_equipamento_id ON servico(equipamento_id);
 ```
 
 ### CONSTRAINTS
 
 **Foreign Keys:**
 
-- ON DELETE CASCADE: quando apropriado (ex.: pessoa → família)
-- ON DELETE SET NULL: para relacionamentos opcionais (ex.: atendimento → serviço)
-- ON DELETE RESTRICT: padrão (impede deleção se houver dependentes)
+- ON DELETE RESTRICT: regra geral (impede deleção se houver dependentes, preservando o histórico)
+- ON DELETE SET NULL: só em `atendimento.servico_id` e `atendimento.programa_id`
+- ON DELETE CASCADE: **não é usado** em nenhuma FK
+
+**Uniques de vínculo (coluna gerada + UNIQUE):**
 
 ```sql
--- CPF único
+-- B1: no máximo um vínculo ATIVO/SUSPENSO por (pessoa, serviço)
+-- vinculo_pessoa_servico.vinculo_ativo_key é coluna gerada a partir de
+-- pessoa_id, servico_id e status; CANCELADO gera NULL e não bloqueia.
+ALTER TABLE vinculo_pessoa_servico
+ADD CONSTRAINT uk_pessoa_servico_ativo UNIQUE (vinculo_ativo_key);
+
+-- B2: idem para técnico/equipamento ativo (tecnico_equipamento)
+-- B3: idem para família/programa ATIVO/SUSPENSO (vinculo_familia_programa)
+-- B4: no máximo uma pessoa de referência ativa por família
+--     (pessoa.referencia_ativa_key + UNIQUE)
+```
+
+**Outras uniques:**
+
+```sql
+-- CPF único quando informado
 ALTER TABLE pessoa ADD CONSTRAINT uq_pessoa_cpf UNIQUE (cpf);
 
--- Técnico-Equipamento ativo único
-ALTER TABLE tecnico_equipamento
-ADD CONSTRAINT uk_tecnico_equipamento_ativo
-UNIQUE (tecnico_id, equipamento_id, ativo);
+-- Usuário: nome_usuario único e um usuário por técnico
+-- (uk_usuario_nome_usuario, uk_usuario_tecnico)
 
--- Vínculo família-programa único
-ALTER TABLE vinculo_familia_programa
-ADD CONSTRAINT uk_familia_programa_ativo
-UNIQUE (familia_id, programa_id);
+-- Serviço: nome único dentro do equipamento
+-- (uk_servico_nome_equipamento)
 ```
 
 **Check Constraints:**
 
 ```sql
 -- Faixa etária lógica
-ALTER TABLE servicos
+ALTER TABLE servico
 ADD CONSTRAINT ck_servico_faixa_etaria
 CHECK (faixa_etaria_min IS NULL OR faixa_etaria_max IS NULL
        OR faixa_etaria_min <= faixa_etaria_max);
@@ -1593,16 +1599,10 @@ mysqldump -u root -p cad_familias > backup_$DATE.sql
 1. Configurar banco de dados:
 
 ```sql
-CREATE DATABASE cad_familias CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE cad_familias CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 ```
 
-2. Configurar `application.properties`:
-
-```properties
-spring.datasource.url=jdbc:mysql://localhost:3306/cad_familias
-spring.datasource.username=root
-spring.datasource.password=sua_senha_aqui
-```
+2. Configuração em `application.yml` (perfil `local` é o padrão de desenvolvimento); usuário/senha do banco vêm de variáveis de ambiente (`DATABASE_USERNAME` etc.). Não é preciso criar tabela nenhuma na mão: na primeira subida o Flyway aplica a V1 e a V2.
 
 3. Executar:
 
@@ -1649,31 +1649,11 @@ npm run dev
 
 ### PRIMEIRO ACESSO
 
-**Criar usuário administrador inicial (ambiente de desenvolvimento):**
+O primeiro admin nasce automaticamente pelo `AdminBootstrapRunner`: na subida, se a tabela `usuario` estiver vazia, ele cria o técnico inicial e o usuário ADMIN; se já existir qualquer usuário, não faz nada. Não há seed com senha conhecida em migration (o repositório é público) nem inserção manual.
 
-```sql
--- 1. Criar técnico
-INSERT INTO tecnico (nome, cpf, especialidade, ativo, criado_em, criado_por)
-VALUES ('Admin Sistema', '00000000000', 'OUTRO', 1, NOW(), 1);
-
--- 2. Criar usuário (trocar a senha depois!)
-INSERT INTO usuario (tecnico_id, nome_usuario, senha, perfil, ativo, criado_em)
-VALUES (
-    1,
-    'admin',
-    '<hash-bcrypt-gerado>',
-    'ADMIN',
-    1,
-    NOW()
-);
-```
-
-**Gerar o hash BCrypt:**
-
-```java
-String senhaCriptografada = new BCryptPasswordEncoder().encode("<senha-escolhida>");
-System.out.println(senhaCriptografada);
-```
+- **Desenvolvimento (perfil `local`, o padrão):** login `admin`, senha `123456`, definidos em `application-local.yml`. Só vale localmente.
+- **Qualquer outro ambiente:** definir as variáveis `APP_ADMIN_USERNAME` e `APP_ADMIN_PASSWORD` (opcionalmente `APP_ADMIN_NOME` e `APP_ADMIN_CPF`) antes da primeira subida. Sem elas, nenhum admin com senha padrão é criado e a subida falha explicando o que falta.
+- Depois de entrar e configurar o básico (equipamentos, técnicos, serviços e usuários reais), inativar o admin de bootstrap se for o caso e remover as variáveis `APP_ADMIN_*` do ambiente.
 
 > Nunca versionar senhas, hashes reais ou credenciais de banco no repositório.
 
@@ -1681,7 +1661,7 @@ System.out.println(senhaCriptografada);
 
 ## PENDÊNCIAS E PONTOS DE ATENÇÃO
 
-Itens levantados na revisão da v2.3. Nenhum foi corrigido ainda; os de código dependem de verificação nos arquivos reais.
+Revisado na v2.4 (14/12/2026), depois do squash/equalização (PR nº 1). O que foi resolvido saiu da lista e está registrado no fim desta seção.
 
 ### A. Divergências de documentação/projeto (a confirmar)
 
@@ -1689,37 +1669,47 @@ Itens levantados na revisão da v2.3. Nenhum foi corrigido ainda; os de código 
 | --- | --- | --- |
 | 1 | `axios` instalado, mas o client é `fetch` | `grep -rn "axios" src`; se vazio, `npm uninstall axios` |
 | 2 | `react-hook-form`, `zod`, `@hookform/resolvers` instalados e não usados | Decidir: adotar nos novos formulários ou remover |
-| 3 | `src/modules/` (doc) vs `src/features/` (código) | Gerar a árvore real e padronizar |
-| 4 | `main.tsx` e `routes/` em projeto Next.js | Confirmar se são resquícios de Vite e remover |
-| 5 | Tabela `servico` vs `servicos` | `SHOW TABLES LIKE 'servico%'` e conferir o `@Table`; corrigir a doc ou criar migration de rename |
-| 6 | Dois padrões de nomenclatura no frontend | Decidir entre manter ou unificar |
-| 7 | "Exclusão" no frontend vs regra de não apagar histórico | Confirmar se é soft delete |
+| 3 | Estrutura de pastas do frontend descrita na seção 8 pode estar desatualizada (`main.tsx`/`routes/` parecem resquícios de Vite; `src/main.tsx` importa coisas que não existem no fluxo Next) | Gerar a árvore real e atualizar a seção 8; remover resquícios |
+| 4 | Dois padrões de nomenclatura no frontend | Decidir entre manter ou unificar |
+| 5 | "Exclusão" no frontend vs regra de não apagar histórico | Confirmar se é soft delete (inativação) em todos os módulos marcados com ✅ |
 
-### B. Riscos técnicos de banco (prioridade alta)
+### B. Vínculos e formulário de serviço
 
-1. **`UNIQUE (pessoa_id, servico_id, status)`** em `vinculo_pessoa_servico`: impede dois vínculos CANCELADO da mesma pessoa no mesmo serviço (segundo ciclo de entrada e saída falha).
-2. **`UNIQUE (tecnico_id, equipamento_id, ativo)`** em `tecnico_equipamento`: impede dois vínculos inativos do mesmo par.
-3. **`UNIQUE (familia_id, programa_id)`** em `vinculo_familia_programa`: impede reingresso da família no programa, conflitando com a preservação do histórico.
-4. **Pessoa de referência única** validada apenas no Service (constraint removida na V6): requisições concorrentes podem violar a regra.
-5. **Atendimento:** sem validação cruzada confirmada entre `modalidade = GRUPO` e `servico_id`.
-
-Qualquer correção deve ser feita com **novas migrations Flyway** (nunca alterando migrations aplicadas).
+1. **Frontend de serviço desalinhado:** o formulário ainda oferece para `tipo_acompanhamento` o conjunto antigo (`GERAL`, `GESTACAO`, `MSE`, `TRABALHO_INFANTIL`), divergente do enum Java/banco atuais (`GERAL`, `GESTACAO`, `SAUDE_MENTAL`, `DEPENDENCIA_QUIMICA`, `IDOSO`, `CRIANCA_ADOLESCENTE`). Alinhar as opções da tela — hoje escolher MSE/Trabalho Infantil na tela não corresponde a nenhum valor válido no backend.
+2. **Vínculo SUSPENSO sem caminho de saída:** SUSPENSO bloqueia novo vínculo (decisão de 14/12/2026), mas falta caminho na tela/serviço para **reativar ou encerrar** um vínculo suspenso, e a criação deve orientar reativar o suspenso em vez de tentar criar um novo. Hoje a lista mostra só vínculos ativos e a checagem de criação olhava só ATIVO. Vale para `vinculo_pessoa_servico` e `vinculo_familia_programa`.
+3. **Atendimento:** sem validação cruzada confirmada entre `modalidade = GRUPO` e `servico_id` (os dois sentidos passam hoje).
 
 ### C. Segurança e privacidade
 
 - Token em header customizado `authtoken` (não padrão `Authorization: Bearer`).
-- O perfil USUARIO ainda não restringe acesso por equipamento.
+- O perfil USUARIO ainda não restringe acesso por equipamento (só há trava de vínculo técnico↔equipamento no cadastro de atendimento); também não há regras por papel de forma geral.
 - `audit_log` guarda snapshots JSON completos, inclusive texto de atendimentos: definir controle de acesso e política de retenção.
+- Este documento trazia exemplos de configuração com senha de banco em texto; foram removidos na v2.4. Como o repositório é público e o histórico do Git preserva as versões anteriores, **trocar a senha do banco de desenvolvimento** se ela ainda for a mesma.
 
-### D. Formulário de Família (`familia-form.tsx`) — a validar com o backend
+### D. Formulário de Família (`familia-form.tsx`) — divergências confirmadas com o backend
 
-1. **Enums divergentes:** o form usa `localizacaoDomicilio: "URBANA"` e `parentesco: "RESPONSAVEL"`; o documento descreve `ZONA_URBANA` e `CONJUGE/FILHO/PAI_MAE/OUTRO`.
-2. **Regra 3:** a pessoa de referência é criada com `parentesco: "RESPONSAVEL"`, mas a regra exige `parentesco = null`.
-3. **Renda:** o documento diz centavos (BIGINT); o form envia e exibe o valor digitado como reais.
-4. **`rendaFamiliar`** é calculada no cliente e enviada no payload; o ideal é o backend calcular e ignorar o valor recebido.
-5. **Remoção de membro na edição:** o form apenas remove do array. Verificar se o `FamiliaService` apaga pessoas ausentes do payload (violaria a preservação do histórico).
-6. **CPF obrigatório** no form para a referência, mas opcional no modelo de dados.
-7. **Tratamento de erro:** o `catch` exibe mensagem genérica e ignora o `ApiError.message` do backend (ex.: CPF duplicado).
+1. **Localização:** o frontend envia `ZONA_URBANA`, o backend espera `zonaUrbana` e grava `null` silenciosamente. Alinhar o valor enviado (e remover o fallback residual `"URBANA"` do form).
+2. **Renda:** o form trata o valor como reais, sem conversão; a unidade esperada pelo backend (centavos ou reais) não está documentada no código. Definir a convenção e converter num dos lados.
+3. **CPF obrigatório só no frontend:** o form exige CPF da referência e dos membros, mas no backend ele é opcional e sem validação. Decidir onde a regra mora.
+4. **Tratamento de erro:** o `catch` exibe mensagem genérica e ignora o `ApiError.message` do backend (ex.: CPF duplicado).
+5. **NIS apagado na edição:** editar a família apaga o NIS da pessoa (o DTO não carrega o campo e a atualização grava `null`). Incluir `nis` no DTO/fluxo de atualização.
+
+### E. Validação pós-squash (banco novo)
+
+- Rodar `Documentos/validacao-pos-squash.sql` no banco recriado e conferir histórico começando na V1, 16 tabelas, colunas geradas/uniques B1–B4, nenhum CASCADE e invariantes zerados.
+- Executar os smoke tests do roteiro `Documentos/Equalizacao-Squash.md` (login do admin já confirmado em 14/12/2026; faltam os cadastros e testes de vínculo/reingresso/referência).
+
+### Resolvido na v2.4 (squash/equalização, 14/12/2026)
+
+- **Constraints B1–B4:** uniques antigas que impediam segundo ciclo/reingresso e a referência única só no Service foram substituídas por coluna gerada + UNIQUE na nova V1 (ATIVO/SUSPENSO bloqueiam; CANCELADO/inativo não bloqueia; uma referência ativa por família garantida no banco).
+- **V1 inexistente:** a cadeia antiga (V2–V22 sem V1, sem baseline) foi substituída pela nova V1/V2; banco vazio sobe só pelas migrations.
+- **`tipo_acompanhamento` divergente** entre banco, migration antiga e enum Java: conjunto canônico é o do Java, gravado como ENUM na nova V1 (falta só alinhar o formulário do frontend — item B.1).
+- **Uniques e NOT NULL de `usuario`**, `uq_pessoa_cpf` e `uk_servico_nome_equipamento` criados/documentados; zero `ON DELETE CASCADE`.
+- **Tabela `servico`** (singular) confirmada; o nome antigo `servicos` não existe mais.
+- **Parentesco:** frontend e backend alinhados, sem `RESPONSAVEL`; backend força `parentesco = null` na referência.
+- **`rendaFamiliar`** calculada no backend; o valor enviado pelo cliente é ignorado.
+- **Remoção de membro na edição** inativa a pessoa, nunca apaga, com auditoria.
+- **Primeiro acesso:** admin criado automaticamente pelo `AdminBootstrapRunner`, sem inserção manual e sem seed com senha em migration.
 
 ---
 
@@ -1729,7 +1719,7 @@ Qualquer correção deve ser feita com **novas migrations Flyway** (nunca altera
 
 | # | Tarefa | Responsável | Status |
 | --- | --- | --- | --- |
-| 1 | Resolver pendências da seção 12 (A e B) | — | 🔄 |
+| 1 | Resolver pendências da seção 12 (B, C e D) e a validação pós-squash (E) | — | 🔄 |
 | 2 | Finalizar Prontuário (frontend) | — | 🔄 |
 | 3 | Finalizar Atendimento (frontend) | — | 🔄 |
 | 4 | Finalizar e validar Gestação (backend) e iniciar o frontend | — | 🔄 |

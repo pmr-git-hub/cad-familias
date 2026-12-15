@@ -37,7 +37,7 @@ public class Equipamento implements Serializable {
     private String logradouro;
 
     @Size(max = 20)
-    @Column
+    @Column(length = 20)
     private String numero;
 
     @Size(max = 255)
@@ -57,7 +57,7 @@ public class Equipamento implements Serializable {
     private String estado;
 
     @Size(max = 20)
-    @Column
+    @Column(length = 20)
     private String telefone;
 
     @Size(max = 255)

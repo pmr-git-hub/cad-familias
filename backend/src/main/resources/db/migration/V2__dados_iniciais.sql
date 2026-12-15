@@ -1,0 +1,24 @@
+-- ============================================================================
+-- V2__dados_iniciais.sql — Cad Ribeirão
+-- ----------------------------------------------------------------------------
+-- Intencionalmente SEM inserts. Motivos, conferidos no repositório em
+-- 14/12/2026:
+--
+--   * Não há seed de serviços/equipamentos/programas: a antiga
+--     V10__insert_table_servico.sql, apesar do nome, só criava a tabela
+--     (nenhum INSERT). Equipamentos, serviços e programas nascem pelo
+--     cadastro na aplicação.
+--   * O usuário admin inicial NÃO nasce por seed nesta migration (o
+--     repositório é público e nenhuma senha conhecida vai versionada).
+--     Ele é criado na primeira subida pelo AdminBootstrapRunner, somente
+--     se a tabela usuario estiver vazia, com credenciais vindas de
+--     configuração/variáveis de ambiente. Padrão admin/123456 existe
+--     apenas no perfil local de desenvolvimento
+--     (application-local.yml). Ver Documentos/Equalizacao-Squash.md.
+--
+-- Esta migration existe para deixar a decisão registrada no histórico do
+-- Flyway e para ser o lugar óbvio de um seed futuro, se um dia houver um
+-- cadastro padrão de verdade (ex.: equipamentos do município).
+-- ============================================================================
+
+SELECT 1;

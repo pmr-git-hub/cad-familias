@@ -13,7 +13,7 @@ import java.time.LocalDateTime;
 @Table(name = "tecnico_equipamento",
         uniqueConstraints = @UniqueConstraint(
                 name = "uk_tecnico_equipamento_ativo",
-                columnNames = {"tecnico_id", "equipamento_id", "ativo"}
+                columnNames = {"vinculo_ativo_key"} // coluna gerada: ativo = true
         ))
 @Getter
 @Setter

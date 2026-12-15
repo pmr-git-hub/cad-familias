@@ -45,7 +45,7 @@ public class Usuario implements UserDetails, Serializable {
 	@Column(name = "atualizado_em")
 	private LocalDateTime atualizadoEm;
 
-	@Column
+	@Column(nullable = false)
 	@Enumerated(EnumType.STRING)
 	private Perfil perfil;
 

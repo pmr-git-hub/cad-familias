@@ -172,7 +172,8 @@ export default function ServicosPage() {
                   </td>
                   <td className="px-6 py-4 text-sm text-gray-500 hidden md:table-cell">
                     <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-blue-50 text-blue-700">
-                      {TIPO_ACOMPANHAMENTO_LABELS[servico.tipoAcompanhamento]}
+                      {TIPO_ACOMPANHAMENTO_LABELS[servico.tipoAcompanhamento] ??
+                        servico.tipoAcompanhamento}
                     </span>
                   </td>
                   <td className="px-6 py-4 text-sm text-gray-500 hidden lg:table-cell">

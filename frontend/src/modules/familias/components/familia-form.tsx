@@ -7,6 +7,11 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Trash2, Pencil, Plus, UserPlus } from "lucide-react";
 import { familiaService } from "../services/familia-service";
+import {
+  apenasDigitos,
+  formatarCep,
+  formatarTelefone,
+} from "@/lib/formatacao";
 import { MembroModal } from "./membro-modal";
 import {
   FamiliaDTO,
@@ -63,7 +68,7 @@ function sanitizePessoa(p: PessoaDTO): PessoaDTO {
     nome: s(p.nome),
     cpf: s(p.cpf),
     nis: s(p.nis),
-    telefone: s(p.telefone),
+    telefone: formatarTelefone(p.telefone),
     dataNascimento: s(p.dataNascimento),
     numeroRg: s(p.numeroRg),
     orgaoExpeditorRg: s(p.orgaoExpeditorRg),
@@ -80,7 +85,7 @@ function sanitizeEndereco(e: EnderecoDTO): EnderecoDTO {
     bairro: s(e.bairro),
     cidade: s(e.cidade),
     uf: s(e.uf) || "PE",
-    cep: s(e.cep),
+    cep: formatarCep(e.cep),
     pontoReferencia: s(e.pontoReferencia),
     localizacaoDomicilio:
       e.localizacaoDomicilio === "ZONA_RURAL" ||
@@ -125,14 +130,20 @@ export function FamiliaForm({ familiaInicial }: Props) {
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => {
     const { name, value } = e.target;
-    setReferencia((prev) => ({ ...prev, [name]: value }));
+    setReferencia((prev) => ({
+      ...prev,
+      [name]: name === "telefone" ? formatarTelefone(value) : value,
+    }));
   };
 
   const handleEndereco = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => {
     const { name, value } = e.target;
-    setEndereco((prev) => ({ ...prev, [name]: value }));
+    setEndereco((prev) => ({
+      ...prev,
+      [name]: name === "cep" ? formatarCep(value) : value,
+    }));
   };
 
   // --- Handlers membros ---
@@ -177,10 +188,15 @@ export function FamiliaForm({ familiaInicial }: Props) {
       ...(familiaInicial?.id ? { id: familiaInicial.id } : {}),
       pessoaReferencia: {
         ...referencia,
+        telefone: apenasDigitos(referencia.telefone),
         referencia: true,
-        endereco,
+        endereco: { ...endereco, cep: apenasDigitos(endereco.cep) },
       },
-      membrosDaFamilia: membros.map((m) => ({ ...m, referencia: false })),
+      membrosDaFamilia: membros.map((m) => ({
+        ...m,
+        telefone: apenasDigitos(m.telefone),
+        referencia: false,
+      })),
       rendaFamiliar: rendaTotal,
       codigoCadunico: codigoCadunico || undefined,
       situacao,
@@ -276,6 +292,8 @@ export function FamiliaForm({ familiaInicial }: Props) {
                 name="telefone"
                 value={s(referencia.telefone)}
                 onChange={handleRef}
+                inputMode="tel"
+                maxLength={15}
                 placeholder="(00) 00000-0000"
                 className={inputClass}
               />
@@ -376,8 +394,9 @@ export function FamiliaForm({ familiaInicial }: Props) {
                 name="cep"
                 value={s(endereco.cep)}
                 onChange={handleEndereco}
-                maxLength={8}
-                placeholder="00000000"
+                inputMode="numeric"
+                maxLength={9}
+                placeholder="00000-000"
                 className={`${inputClass} font-mono`}
               />
             </div>

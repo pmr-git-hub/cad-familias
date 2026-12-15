@@ -9,6 +9,7 @@ import {
   SEXO_LABELS,
   PARENTESCO_LABELS,
 } from "../types/familia";
+import { formatarTelefone } from "@/lib/formatacao";
 
 interface Props {
   aberto: boolean;
@@ -33,7 +34,10 @@ const membroVazio: PessoaDTO = {
 };
 
 export function MembroModal({ aberto, membroInicial, onSalvar, onFechar }: Props) {
-  const [form, setForm] = useState<PessoaDTO>(membroInicial ?? membroVazio);
+  const [form, setForm] = useState<PessoaDTO>(() => {
+    const inicial = membroInicial ?? membroVazio;
+    return { ...inicial, telefone: formatarTelefone(inicial.telefone) };
+  });
 
   if (!aberto) return null;
 
@@ -41,7 +45,10 @@ export function MembroModal({ aberto, membroInicial, onSalvar, onFechar }: Props
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => {
     const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
+    setForm((prev) => ({
+      ...prev,
+      [name]: name === "telefone" ? formatarTelefone(value) : value,
+    }));
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -162,6 +169,8 @@ export function MembroModal({ aberto, membroInicial, onSalvar, onFechar }: Props
                 name="telefone"
                 value={form.telefone ?? ""}
                 onChange={handleChange}
+                inputMode="tel"
+                maxLength={15}
                 placeholder="(00) 00000-0000"
                 className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
               />

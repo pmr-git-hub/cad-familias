@@ -20,6 +20,7 @@ interface Props {
 const membroVazio: PessoaDTO = {
   nome: "",
   cpf: "",
+  nis: "",
   telefone: "",
   sexo: "MASCULINO",
   parentesco: "FILHO",
@@ -185,8 +186,8 @@ export function MembroModal({ aberto, membroInicial, onSalvar, onFechar }: Props
             </div>
           </div>
 
-          {/* RG */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {/* RG e NIS */}
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Nº RG
@@ -220,6 +221,19 @@ export function MembroModal({ aberto, membroInicial, onSalvar, onFechar }: Props
                 value={form.dataExpedicaoRg ?? ""}
                 onChange={handleChange}
                 className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                NIS
+              </label>
+              <input
+                name="nis"
+                value={form.nis ?? ""}
+                onChange={handleChange}
+                maxLength={11}
+                placeholder="00000000000"
+                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono"
               />
             </div>
           </div>

@@ -1,7 +1,6 @@
 package br.gov.pmr.cad_familias.domain.familia;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
-import com.fasterxml.jackson.annotation.JsonValue;
 
 public enum LocalizacaoDomicilio {
 
@@ -22,18 +21,28 @@ public enum LocalizacaoDomicilio {
 		return descricao;
 	}
 	
-	@JsonValue
 	public String getCodigo() {
 		return codigo;
 	}
+	/**
+	 * Contrato JSON é o nome do enum (ZONA_URBANA, ZONA_RURAL, ABRIGO),
+	 * igual ao banco e ao frontend. Os códigos antigos (zonaUrbana etc.)
+	 * continuam aceitos na leitura; valor desconhecido falha em vez de
+	 * virar null silenciosamente.
+	 */
 	@JsonCreator
 	public static LocalizacaoDomicilio fromCodigo(String codigo) {
+		if (codigo == null || codigo.isBlank()) {
+			return null;
+		}
 		for (LocalizacaoDomicilio localizacao : LocalizacaoDomicilio.values()) {
-			if(localizacao.getCodigo().equalsIgnoreCase(codigo)) {
+			if (localizacao.name().equalsIgnoreCase(codigo)
+					|| localizacao.getCodigo().equalsIgnoreCase(codigo)) {
 				return localizacao;
 			}
 		}
-
-		return null;
+		throw new IllegalArgumentException(
+				"Localização do domicílio inválida: '" + codigo
+						+ "'. Valores aceitos: ZONA_URBANA, ZONA_RURAL, ABRIGO.");
 	}
 }

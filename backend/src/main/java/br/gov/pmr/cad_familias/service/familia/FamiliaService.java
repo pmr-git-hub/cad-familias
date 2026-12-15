@@ -73,6 +73,9 @@ public class FamiliaService {
 		familia.setCriadoPor(usuarioId);
 		familia.getMembrosDaFamilia().forEach(membro -> {
 			membro.setCriadoPor(usuarioId);
+			if (membro.getNis() != null && membro.getNis().isEmpty()) {
+				membro.setNis(null);
+			}
 		});
 
 		// ✅ Salva
@@ -210,7 +213,10 @@ public class FamiliaService {
 	private void atualizarDadosPessoa(Pessoa existente, Pessoa editada) {
 		existente.setNome(editada.getNome());
 		existente.setCpf(editada.getCpf());
-		existente.setNis(editada.getNis());
+		// nis null = campo não enviado na edição: preservar o valor gravado
+		if (editada.getNis() != null) {
+			existente.setNis(editada.getNis().isEmpty() ? null : editada.getNis());
+		}
 		existente.setTelefone(editada.getTelefone());
 		existente.setSexo(editada.getSexo());
 		existente.setParentesco(editada.getParentesco());
@@ -235,7 +241,9 @@ public class FamiliaService {
 		existente.setUf(editado.getUf());
 		existente.setCep(editado.getCep());
 		existente.setPontoReferencia(editado.getPontoReferencia());
-		existente.setLocalizacaoDomicilio(editado.getLocalizacaoDomicilio());
+		if (editado.getLocalizacaoDomicilio() != null) {
+			existente.setLocalizacaoDomicilio(editado.getLocalizacaoDomicilio());
+		}
 	}
 }
 

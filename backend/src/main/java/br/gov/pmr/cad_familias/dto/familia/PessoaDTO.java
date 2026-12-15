@@ -16,6 +16,7 @@ public class PessoaDTO implements Serializable {
     private Long id;
     private String nome;
     private String cpf;
+    private String nis;
     private String telefone;
     private Sexo sexo;
     private Parentesco parentesco;

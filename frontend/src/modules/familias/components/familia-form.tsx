@@ -43,6 +43,7 @@ const enderecoVazio: EnderecoDTO = {
 const referenciaVazia: PessoaDTO = {
   nome: "",
   cpf: "",
+  nis: "",
   telefone: "",
   sexo: "FEMININO",
   parentesco: "CONJUGE",
@@ -61,6 +62,7 @@ function sanitizePessoa(p: PessoaDTO): PessoaDTO {
     ...p,
     nome: s(p.nome),
     cpf: s(p.cpf),
+    nis: s(p.nis),
     telefone: s(p.telefone),
     dataNascimento: s(p.dataNascimento),
     numeroRg: s(p.numeroRg),
@@ -80,7 +82,11 @@ function sanitizeEndereco(e: EnderecoDTO): EnderecoDTO {
     uf: s(e.uf) || "PE",
     cep: s(e.cep),
     pontoReferencia: s(e.pontoReferencia),
-    localizacaoDomicilio: e.localizacaoDomicilio ?? "URBANA",
+    localizacaoDomicilio:
+      e.localizacaoDomicilio === "ZONA_RURAL" ||
+      e.localizacaoDomicilio === "ABRIGO"
+        ? e.localizacaoDomicilio
+        : "ZONA_URBANA",
   };
 }
 
@@ -294,8 +300,8 @@ export function FamiliaForm({ familiaInicial }: Props) {
             </div>
           </div>
 
-          {/* RG */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+          {/* RG e NIS */}
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-4">
             <div>
               <label className={labelClass}>Nº RG</label>
               <input
@@ -323,6 +329,17 @@ export function FamiliaForm({ familiaInicial }: Props) {
                 value={s(referencia.dataExpedicaoRg)}
                 onChange={handleRef}
                 className={inputClass}
+              />
+            </div>
+            <div>
+              <label className={labelClass}>NIS</label>
+              <input
+                name="nis"
+                value={s(referencia.nis)}
+                onChange={handleRef}
+                maxLength={11}
+                placeholder="00000000000"
+                className={`${inputClass} font-mono`}
               />
             </div>
           </div>

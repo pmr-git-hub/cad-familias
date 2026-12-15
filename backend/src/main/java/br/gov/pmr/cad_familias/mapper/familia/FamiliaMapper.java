@@ -89,6 +89,8 @@ public class FamiliaMapper {
         pessoa.setId(vo.getId());
         pessoa.setNome(vo.getNome());
         pessoa.setCpf(vo.getCpf() != null && vo.getCpf().trim().isEmpty() ? null : vo.getCpf());
+        // nis null = campo não enviado (preservar na edição); "" = limpar o campo
+        pessoa.setNis(vo.getNis() != null ? vo.getNis().trim() : null);
         pessoa.setTelefone(vo.getTelefone());
         pessoa.setSexo(vo.getSexo());
         pessoa.setParentesco(vo.getParentesco());
@@ -109,6 +111,7 @@ public class FamiliaMapper {
         vo.setId(pessoa.getId());
         vo.setNome(pessoa.getNome());
         vo.setCpf(pessoa.getCpf());
+        vo.setNis(pessoa.getNis());
         vo.setTelefone(pessoa.getTelefone());
         vo.setSexo(pessoa.getSexo());
         vo.setParentesco(pessoa.getParentesco());

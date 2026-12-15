@@ -87,6 +87,26 @@ class FamiliaServiceTest {
 	}
 
 	@Test
+	void criarComNisERelerPreservaValor() {
+		Familia[] salva = new Familia[1];
+		when(repositorioFamilia.save(any(Familia.class))).thenAnswer(inv -> {
+			salva[0] = inv.getArgument(0);
+			salva[0].setId(2L);
+			return salva[0];
+		});
+		when(repositorioFamilia.findById(2L)).thenAnswer(inv -> Optional.of(salva[0]));
+
+		FamiliaDTO payload = payloadEdicao("12345678901", LocalizacaoDomicilio.ZONA_URBANA);
+		payload.getPessoaReferencia().setId(null);
+
+		FamiliaDTO criada = service.salvar(payload, 99L);
+		FamiliaDTO relida = service.buscarPorId(2L);
+
+		assertThat(criada.getPessoaReferencia().getNis()).isEqualTo("12345678901");
+		assertThat(relida.getPessoaReferencia().getNis()).isEqualTo("12345678901");
+	}
+
+	@Test
 	void editarSemNisNoPayloadPreservaNisGravado() {
 		FamiliaDTO resultado = service.editarFamilia(1L, payloadEdicao(null, LocalizacaoDomicilio.ZONA_URBANA), 99L);
 

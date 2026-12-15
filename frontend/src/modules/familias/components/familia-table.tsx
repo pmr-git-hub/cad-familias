@@ -198,6 +198,8 @@ export function FamiliaTable({ familias, loading }: Props) {
                                 ` · ${calcularIdade(f.pessoaReferencia.dataNascimento)} anos`}
                               {f.pessoaReferencia?.rendaMensal != null &&
                                 ` · ${formatRenda(f.pessoaReferencia.rendaMensal)}`}
+                              {f.pessoaReferencia?.nis &&
+                                ` · NIS ${f.pessoaReferencia.nis}`}
                             </p>
                           </div>
                         </div>

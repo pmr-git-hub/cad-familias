@@ -10,7 +10,12 @@ import type {
   EquipamentoCadastroDTO,
   EquipamentoAtualizacaoDTO,
 } from "../types/equipamento";
-import { useEquipamentoForm } from "../hooks/use-equipamento-form"; 
+import { useEquipamentoForm } from "../hooks/use-equipamento-form";
+import {
+  apenasDigitos,
+  formatarCep,
+  formatarTelefone,
+} from "@/lib/formatacao";
 
 const tipoOptions: { value: TipoEquipamento; label: string }[] = [
   { value: TipoEquipamento.CRAS, label: "CRAS" },
@@ -52,14 +57,14 @@ export function EquipamentoForm({
     onSubmit({
       nome: form.nome,
       tipo: form.tipo,
-      cep: form.cep || undefined,
+      cep: apenasDigitos(form.cep) || undefined,
       logradouro: form.logradouro || undefined,
       numero: form.numero || undefined,
       complemento: form.complemento || undefined,
       bairro: form.bairro || undefined,
       cidade: form.cidade || undefined,
       estado: form.estado || undefined,
-      telefone: form.telefone || undefined,
+      telefone: apenasDigitos(form.telefone) || undefined,
       email: form.email || undefined,
     });
   }
@@ -136,9 +141,10 @@ export function EquipamentoForm({
                 <Input
                   id="cep"
                   placeholder="00000-000"
+                  inputMode="numeric"
                   maxLength={9}
-                  value={form.cep}
-                  onChange={(e) => updateField("cep", e.target.value)}
+                  value={formatarCep(form.cep)}
+                  onChange={(e) => updateField("cep", formatarCep(e.target.value))}
                 />
               </div>
               <div className="sm:col-span-2 space-y-2">
@@ -223,10 +229,13 @@ export function EquipamentoForm({
                 <Label htmlFor="telefone">Telefone</Label>
                 <Input
                   id="telefone"
-                  placeholder="(11) 99999-9999"
-                  maxLength={20}
-                  value={form.telefone}
-                  onChange={(e) => updateField("telefone", e.target.value)}
+                  placeholder="(00) 00000-0000"
+                  inputMode="tel"
+                  maxLength={15}
+                  value={formatarTelefone(form.telefone)}
+                  onChange={(e) =>
+                    updateField("telefone", formatarTelefone(e.target.value))
+                  }
                 />
               </div>
               <div className="space-y-2">

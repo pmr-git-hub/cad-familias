@@ -10,6 +10,7 @@ import {
   SITUACAO_LABELS,
   SITUACAO_COLORS,
 } from "../types/familia";
+import { formatarTelefone } from "@/lib/formatacao";
 
 interface Props {
   familias: FamiliaDTO[];
@@ -115,7 +116,7 @@ export function FamiliaTable({ familias, loading }: Props) {
                     {formatCpf(f.pessoaReferencia?.cpf)}
                   </td>
                   <td className="px-4 py-3 text-gray-600">
-                    {f.pessoaReferencia?.telefone ?? "—"}
+                    {formatarTelefone(f.pessoaReferencia?.telefone) || "—"}
                   </td>
                   <td className="px-4 py-3 text-gray-600">
                     <button

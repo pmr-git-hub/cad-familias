@@ -17,6 +17,7 @@ import { EquipamentoModalMudarStatus } from "@/modules/equipamentos/components/e
 import { useEquipamentosPage } from "@/modules/equipamentos/hooks/use-equipamentos-page";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { formatarTelefone } from "@/lib/formatacao";
 
 export default function EquipamentosPage() {
   const {
@@ -154,7 +155,7 @@ export default function EquipamentosPage() {
                   </td>
                   <td className="px-6 py-4 text-sm text-gray-500">
                     <div className="flex flex-col">
-                      {equip.telefone && <span>{equip.telefone}</span>}
+                      {equip.telefone && <span>{formatarTelefone(equip.telefone)}</span>}
                       {equip.email && (
                         <span className="text-xs text-gray-400 truncate max-w-[180px]">
                           {equip.email}

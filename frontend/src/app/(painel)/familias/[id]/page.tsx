@@ -5,6 +5,7 @@ import { useParams } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
 import { familiaService } from "@/modules/familias/services/familia-service"
 import { SITUACAO_LABELS, SITUACAO_COLORS, SEXO_LABELS, PARENTESCO_LABELS } from "@/modules/familias/types/familia"
+import { formatarTelefone } from "@/lib/formatacao"
 
 export default function FamiliaDetalhePage() {
   const { id } = useParams<{ id: string }>()
@@ -67,7 +68,7 @@ function PessoaInfo({ pessoa }: { pessoa: import("@/modules/familias/types/famil
       <Campo label="Sexo"       valor={SEXO_LABELS[pessoa.sexo]} />
       <Campo label="Parentesco" valor={PARENTESCO_LABELS[pessoa.parentesco]} />
       <Campo label="Nascimento" valor={new Date(pessoa.dataNascimento).toLocaleDateString("pt-BR")} />
-      {pessoa.telefone && <Campo label="Telefone" valor={pessoa.telefone} />}
+      {pessoa.telefone && <Campo label="Telefone" valor={formatarTelefone(pessoa.telefone)} />}
       {pessoa.rendaMensal !== undefined && (
         <Campo label="Renda" valor={`R$ ${pessoa.rendaMensal.toFixed(2)}`} />
       )}

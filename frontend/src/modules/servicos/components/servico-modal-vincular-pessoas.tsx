@@ -29,6 +29,9 @@ export function ServicoModalVincularPessoas({ servico, open, onClose }: Props) {
     vinculosAtivos,
     vinculosSuspensos,
     reativarVinculo,
+    iniciarSuspensao,
+    cancelarSuspensao,
+    confirmarSuspensao,
     iniciarEncerramentoSuspenso,
     cancelarEncerramentoSuspenso,
     confirmarEncerramentoSuspenso,
@@ -212,6 +215,21 @@ export function ServicoModalVincularPessoas({ servico, open, onClose }: Props) {
             </div>
           )}
 
+          {/* ETAPA: confirmação de suspensão de vínculo ativo */}
+          {etapa === "confirmarSuspensao" && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
+              <p className="flex items-center gap-2 text-sm font-medium text-amber-700">
+                <AlertTriangle className="h-4 w-4" />
+                Suspender vínculo
+              </p>
+              <p className="mt-2 text-xs text-amber-700">
+                O vínculo fica suspenso e pode ser reativado depois. Enquanto estiver
+                suspenso, ele bloqueia a criação de um novo vínculo para a mesma pessoa
+                neste serviço.
+              </p>
+            </div>
+          )}
+
           {/* ETAPA: lista principal */}
           {etapa === "lista" && (
             <>
@@ -237,33 +255,44 @@ export function ServicoModalVincularPessoas({ servico, open, onClose }: Props) {
                   {vinculosAtivos.map((v) => {
                     const marcadoParaSair = vinculoIdsParaDesligar.has(v.id);
                     return (
-                      <label
+                      <div
                         key={v.id}
-                        className={`flex items-center gap-3 rounded-lg border p-3 cursor-pointer transition-colors ${
+                        className={`flex items-center gap-3 rounded-lg border p-3 transition-colors ${
                           marcadoParaSair
                             ? "border-red-200 bg-red-50"
                             : "border-gray-100 hover:bg-gray-50"
                         }`}
                       >
-                        <input
-                          type="checkbox"
-                          checked={!marcadoParaSair}
-                          onChange={() => toggleDesligar(v.id)}
-                          className="h-4 w-4 rounded border-gray-300"
-                        />
-                        <div className="flex-1">
-                          <p className="text-sm font-medium text-gray-900">{v.pessoaNome}</p>
-                          <p className="text-xs text-gray-500">
-                            Desde {v.dataEntrada}
-                          </p>
-                        </div>
-                        {marcadoParaSair && (
-                          <span className="flex items-center gap-1 text-xs font-medium text-red-600">
-                            <UserMinus className="h-3.5 w-3.5" />
-                            Desligar
-                          </span>
-                        )}
-                      </label>
+                        <label className="flex flex-1 items-center gap-3 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={!marcadoParaSair}
+                            onChange={() => toggleDesligar(v.id)}
+                            className="h-4 w-4 rounded border-gray-300"
+                          />
+                          <div className="flex-1">
+                            <p className="text-sm font-medium text-gray-900">{v.pessoaNome}</p>
+                            <p className="text-xs text-gray-500">
+                              Desde {v.dataEntrada}
+                            </p>
+                          </div>
+                          {marcadoParaSair && (
+                            <span className="flex items-center gap-1 text-xs font-medium text-red-600">
+                              <UserMinus className="h-3.5 w-3.5" />
+                              Desligar
+                            </span>
+                          )}
+                        </label>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={submitting}
+                          onClick={() => iniciarSuspensao(v.id)}
+                          className="text-amber-700 hover:text-amber-800"
+                        >
+                          Suspender
+                        </Button>
+                      </div>
                     );
                   })}
                 </div>
@@ -476,7 +505,21 @@ export function ServicoModalVincularPessoas({ servico, open, onClose }: Props) {
 
         {/* Footer */}
         <div className="flex items-center justify-end gap-2 border-t border-gray-100 px-6 py-4">
-          {etapa === "confirmarEncerramentoSuspenso" ? (
+          {etapa === "confirmarSuspensao" ? (
+            <>
+              <Button variant="outline" onClick={cancelarSuspensao} disabled={submitting}>
+                Voltar
+              </Button>
+              <Button
+                onClick={() => void confirmarSuspensao()}
+                disabled={submitting}
+                className="gap-2"
+              >
+                {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                Confirmar suspensão
+              </Button>
+            </>
+          ) : etapa === "confirmarEncerramentoSuspenso" ? (
             <>
               <Button variant="outline" onClick={cancelarEncerramentoSuspenso} disabled={submitting}>
                 Voltar

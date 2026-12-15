@@ -16,7 +16,11 @@ export interface PessoaSelecionavel extends PessoaDTO {
   familiaId: number;
 }
 
-type Etapa = "lista" | "confirmarDesligamento" | "confirmarEncerramentoSuspenso";
+type Etapa =
+  | "lista"
+  | "confirmarDesligamento"
+  | "confirmarEncerramentoSuspenso"
+  | "confirmarSuspensao";
 
 interface DesligamentoLoteResultado {
   sucesso: { vinculoId: number }[];
@@ -41,6 +45,7 @@ export function useVincularPessoasServico(servico: Servico | null, open: boolean
   const [motivoSaida, setMotivoSaida] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [vinculoIdParaEncerrar, setVinculoIdParaEncerrar] = useState<number | null>(null);
+  const [vinculoIdParaSuspender, setVinculoIdParaSuspender] = useState<number | null>(null);
   const [sucesso, setSucesso] = useState<string | null>(null);
   const [resultado, setResultado] = useState<{
     vincular?: VinculoLoteResposta;
@@ -57,6 +62,7 @@ export function useVincularPessoasServico(servico: Servico | null, open: boolean
     setPessoaIdsParaVincular(new Set());
     setVinculoIdsParaDesligar(new Set());
     setVinculoIdParaEncerrar(null);
+    setVinculoIdParaSuspender(null);
     setSucesso(null);
     setEtapa("lista");
     setMotivoSaida("");
@@ -248,6 +254,39 @@ export function useVincularPessoasServico(servico: Servico | null, open: boolean
     }
   }
 
+  function iniciarSuspensao(vinculoId: number) {
+    setVinculoIdParaSuspender(vinculoId);
+    setEtapa("confirmarSuspensao");
+  }
+
+  function cancelarSuspensao() {
+    setVinculoIdParaSuspender(null);
+    setEtapa("lista");
+  }
+
+  async function confirmarSuspensao() {
+    if (!vinculoIdParaSuspender) return;
+    try {
+      setSubmitting(true);
+      setErro(null);
+      setSucesso(null);
+      await vinculoServicoService.suspender(vinculoIdParaSuspender);
+      setSucesso("Vínculo suspenso com sucesso");
+      // se estava marcado para desligar, sai da seleção: agora está suspenso
+      setVinculoIdsParaDesligar((prev) => {
+        const novo = new Set(prev);
+        novo.delete(vinculoIdParaSuspender);
+        return novo;
+      });
+      cancelarSuspensao();
+      await recarregarVinculos();
+    } catch (err: unknown) {
+      setErro(err instanceof Error ? err.message : "Erro ao suspender vínculo");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   function iniciarEncerramentoSuspenso(vinculoId: number) {
     setVinculoIdParaEncerrar(vinculoId);
     setMotivoSaida("");
@@ -284,6 +323,9 @@ export function useVincularPessoasServico(servico: Servico | null, open: boolean
     vinculosAtivos,
     vinculosSuspensos,
     reativarVinculo,
+    iniciarSuspensao,
+    cancelarSuspensao,
+    confirmarSuspensao,
     iniciarEncerramentoSuspenso,
     cancelarEncerramentoSuspenso,
     confirmarEncerramentoSuspenso,

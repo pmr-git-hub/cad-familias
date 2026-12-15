@@ -18,7 +18,11 @@ interface Props {
 
 export function FamiliaModalVincularServicos({ familia, open, onClose, vincular }: Props) {
   const {
+    vinculosAtivos,
     vinculosSuspensos,
+    iniciarSuspensao,
+    cancelarSuspensao,
+    confirmarSuspensao,
     reativarVinculo,
     iniciarDesligamento,
     mensagem,
@@ -79,7 +83,19 @@ export function FamiliaModalVincularServicos({ familia, open, onClose, vincular 
             </div>
           )}
 
-          {etapa === "confirmarDesligamento" ? (
+          {etapa === "confirmarSuspensao" ? (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
+              <p className="flex items-center gap-2 text-sm font-medium text-amber-700">
+                <AlertTriangle className="h-4 w-4" />
+                Suspender vínculo
+              </p>
+              <p className="mt-2 text-xs text-amber-700">
+                O vínculo fica suspenso e pode ser reativado depois. Enquanto estiver
+                suspenso, ele bloqueia a criação de um novo vínculo para a mesma pessoa
+                neste serviço.
+              </p>
+            </div>
+          ) : etapa === "confirmarDesligamento" ? (
             <div className="space-y-4">
               <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
                 <p className="flex items-center gap-2 text-sm font-medium text-amber-700">
@@ -105,6 +121,38 @@ export function FamiliaModalVincularServicos({ familia, open, onClose, vincular 
             </div>
           ) : (
             <>
+              {vinculosAtivos.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-sm font-medium text-gray-700">
+                    Vínculos ativos ({vinculosAtivos.length})
+                  </p>
+                  <div className="space-y-1 max-h-48 overflow-y-auto">
+                    {vinculosAtivos.map((v) => (
+                      <div
+                        key={v.id}
+                        className="flex items-center gap-3 rounded-lg border border-gray-100 p-3"
+                      >
+                        <div className="flex-1">
+                          <p className="text-sm font-medium text-gray-900">{v.pessoaNome}</p>
+                          <p className="text-xs text-gray-500">
+                            {v.servicoNome} · desde {v.dataEntrada}
+                          </p>
+                        </div>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={submitting}
+                          onClick={() => iniciarSuspensao(v.id)}
+                          className="text-amber-700 hover:text-amber-800"
+                        >
+                          Suspender
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {vinculosSuspensos.length > 0 && (
                 <div className="space-y-2">
                   <p className="text-sm font-medium text-gray-700">
@@ -223,7 +271,21 @@ export function FamiliaModalVincularServicos({ familia, open, onClose, vincular 
         </div>
 
         <div className="flex items-center justify-end gap-2 border-t border-gray-100 px-6 py-4">
-          {etapa === "confirmarDesligamento" ? (
+          {etapa === "confirmarSuspensao" ? (
+            <>
+              <Button variant="outline" onClick={cancelarSuspensao} disabled={submitting}>
+                Voltar
+              </Button>
+              <Button
+                onClick={() => void confirmarSuspensao()}
+                disabled={submitting}
+                className="gap-2"
+              >
+                {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                Confirmar suspensão
+              </Button>
+            </>
+          ) : etapa === "confirmarDesligamento" ? (
             <>
               <Button variant="outline" onClick={cancelarDesligamento} disabled={submitting}>
                 Voltar

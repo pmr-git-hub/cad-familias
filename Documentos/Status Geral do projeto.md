@@ -491,8 +491,6 @@ Sistema de **Gestão Socioassistencial** desenvolvido para acompanhamento de fam
 | atualizado_por | BIGINT | ❌ | Usuário que atualizou |
 
 > **Nome físico da tabela:** `servico` (singular, como as demais). O nome antigo `servicos` foi renomeado ainda na cadeia antiga de migrations e não existe mais.
->
-> ⚠️ O formulário de serviço no frontend ainda oferece o conjunto antigo de `tipo_acompanhamento` (`GERAL`, `GESTACAO`, `MSE`, `TRABALHO_INFANTIL`), divergente do enum/banco atuais — alinhar as opções da tela (ver seção 12).
 
 **Relacionamentos:**
 
@@ -1675,8 +1673,7 @@ Revisado na v2.4 (14/12/2026), depois do squash/equalização (PR nº 1). O que 
 
 ### B. Vínculos e formulário de serviço
 
-1. **Frontend de serviço desalinhado:** o formulário ainda oferece para `tipo_acompanhamento` o conjunto antigo (`GERAL`, `GESTACAO`, `MSE`, `TRABALHO_INFANTIL`), divergente do enum Java/banco atuais (`GERAL`, `GESTACAO`, `SAUDE_MENTAL`, `DEPENDENCIA_QUIMICA`, `IDOSO`, `CRIANCA_ADOLESCENTE`). Alinhar as opções da tela — hoje escolher MSE/Trabalho Infantil na tela não corresponde a nenhum valor válido no backend.
-2. **Atendimento:** sem validação cruzada confirmada entre `modalidade = GRUPO` e `servico_id` (os dois sentidos passam hoje).
+1. **Atendimento:** sem validação cruzada confirmada entre `modalidade = GRUPO` e `servico_id` (os dois sentidos passam hoje).
 
 ### C. Segurança e privacidade
 
@@ -1698,6 +1695,7 @@ Revisado na v2.4 (14/12/2026), depois do squash/equalização (PR nº 1). O que 
 
 ### Resolvido depois da v2.4
 
+- **Frontend de `tipo_acompanhamento` alinhado (15/12/2026):** o formulário de serviço passou a oferecer o conjunto atual (`GERAL`, `GESTACAO`, `SAUDE_MENTAL`, `DEPENDENCIA_QUIMICA`, `IDOSO`, `CRIANCA_ADOLESCENTE`), igual ao enum Java e ao banco; o aviso de criação automática de módulo ficou só para `GESTACAO`, que é o único tipo com esse comportamento.
 - **Vínculo SUSPENSO com caminho de saída (15/12/2026):** a criação de vínculo (pessoa×serviço e família×programa) recusa com mensagem orientando reativar quando já existe vínculo suspenso para o par, em vez de estourar na constraint; encerrar (desligar) passou a aceitar vínculo ATIVO ou SUSPENSO direto, sem precisar reativar antes; e as telas de vínculo de serviço (modal do serviço e modal da família) listam os suspensos com status visível e ações de reativar/encerrar. O módulo de programas ainda não tem tela de vínculos — no backend o comportamento já vale para `vinculo_familia_programa`.
 
 - **Localização do domicílio (15/12/2026):** o contrato JSON de `LocalizacaoDomicilio` passou a ser o nome do enum (`ZONA_URBANA`, `ZONA_RURAL`, `ABRIGO`), igual ao banco e ao frontend; os códigos antigos (`zonaUrbana` etc.) continuam aceitos na leitura e valor desconhecido agora falha com erro em vez de gravar `null`. O fallback residual `"URBANA"` do form foi removido.
@@ -1707,7 +1705,7 @@ Revisado na v2.4 (14/12/2026), depois do squash/equalização (PR nº 1). O que 
 
 - **Constraints B1–B4:** uniques antigas que impediam segundo ciclo/reingresso e a referência única só no Service foram substituídas por coluna gerada + UNIQUE na nova V1 (ATIVO/SUSPENSO bloqueiam; CANCELADO/inativo não bloqueia; uma referência ativa por família garantida no banco).
 - **V1 inexistente:** a cadeia antiga (V2–V22 sem V1, sem baseline) foi substituída pela nova V1/V2; banco vazio sobe só pelas migrations.
-- **`tipo_acompanhamento` divergente** entre banco, migration antiga e enum Java: conjunto canônico é o do Java, gravado como ENUM na nova V1 (falta só alinhar o formulário do frontend — item B.1).
+- **`tipo_acompanhamento` divergente** entre banco, migration antiga e enum Java: conjunto canônico é o do Java, gravado como ENUM na nova V1 (formulário do frontend alinhado depois, ver "Resolvido depois da v2.4").
 - **Uniques e NOT NULL de `usuario`**, `uq_pessoa_cpf` e `uk_servico_nome_equipamento` criados/documentados; zero `ON DELETE CASCADE`.
 - **Tabela `servico`** (singular) confirmada; o nome antigo `servicos` não existe mais.
 - **Parentesco:** frontend e backend alinhados, sem `RESPONSAVEL`; backend força `parentesco = null` na referência.

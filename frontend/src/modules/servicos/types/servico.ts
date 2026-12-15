@@ -1,12 +1,20 @@
 // modules/servicos/types/servico.ts
 
-export type TipoAcompanhamento = "GERAL" | "GESTACAO" | "MSE" | "TRABALHO_INFANTIL";
+export type TipoAcompanhamento =
+  | "GERAL"
+  | "GESTACAO"
+  | "SAUDE_MENTAL"
+  | "DEPENDENCIA_QUIMICA"
+  | "IDOSO"
+  | "CRIANCA_ADOLESCENTE";
 
 export const TIPO_ACOMPANHAMENTO_LABELS: Record<TipoAcompanhamento, string> = {
   GERAL: "Geral",
   GESTACAO: "Gestação",
-  MSE: "Medida Socioeducativa",
-  TRABALHO_INFANTIL: "Trabalho Infantil",
+  SAUDE_MENTAL: "Saúde mental",
+  DEPENDENCIA_QUIMICA: "Dependência química",
+  IDOSO: "Idoso",
+  CRIANCA_ADOLESCENTE: "Criança/Adolescente",
 };
 
 export interface Servico {

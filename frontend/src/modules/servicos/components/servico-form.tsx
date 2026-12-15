@@ -57,7 +57,9 @@ function ServicoFormContent({
     servico?.temListaPresenca ?? false
   );
   const [tipoAcompanhamento, setTipoAcompanhamento] = useState<TipoAcompanhamento>(
-    servico?.tipoAcompanhamento ?? "GERAL"
+    servico && servico.tipoAcompanhamento in TIPO_ACOMPANHAMENTO_LABELS
+      ? servico.tipoAcompanhamento
+      : "GERAL"
   );
 
   const handleClickOutside = useCallback((event: MouseEvent) => {
@@ -259,11 +261,10 @@ function ServicoFormContent({
                 )
               )}
             </select>
-            {tipoAcompanhamento !== "GERAL" && (
+            {tipoAcompanhamento === "GESTACAO" && (
               <p className="text-xs text-blue-600">
                 Ao vincular uma pessoa a este serviço, o módulo de{" "}
-                <strong>{TIPO_ACOMPANHAMENTO_LABELS[tipoAcompanhamento]}</strong> será
-                criado automaticamente.
+                <strong>Gestação</strong> será criado automaticamente.
               </p>
             )}
           </div>

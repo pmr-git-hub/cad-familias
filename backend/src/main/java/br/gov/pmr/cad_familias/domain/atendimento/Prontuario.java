@@ -55,7 +55,7 @@ public class Prontuario implements Serializable {
     @Column(name = "atualizado_por")
     private Long atualizadoPor;
 
-    @Column(nullable = false, columnDefinition = "TEXT")
+    @Column(name = "motivo_encerramento", columnDefinition = "TEXT")
     private String motivoEncerramento;
 
 

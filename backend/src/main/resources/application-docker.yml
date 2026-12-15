@@ -42,3 +42,13 @@ tenant:
 logging:
   level:
     root: warn
+
+# Admin inicial (bootstrap de primeiro acesso) — ver AdminBootstrapRunner.
+# Sem valores padrão aqui: fora do perfil local, as credenciais precisam
+# vir das variáveis de ambiente. Nunca versione senha real neste arquivo.
+app:
+  admin-bootstrap:
+    username: ${APP_ADMIN_USERNAME:}
+    password: ${APP_ADMIN_PASSWORD:}
+    nome: ${APP_ADMIN_NOME:Administrador}
+    cpf: ${APP_ADMIN_CPF:000.000.000-00}

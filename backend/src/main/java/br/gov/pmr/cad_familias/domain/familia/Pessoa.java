@@ -15,7 +15,15 @@ import lombok.Getter;
 import lombok.Setter;
 
 @Entity
-@Table(name = "pessoa")
+@Table(
+        name = "pessoa",
+        uniqueConstraints = {
+                @UniqueConstraint(name = "uq_pessoa_cpf", columnNames = {"cpf"}),
+                // coluna gerada: no máximo uma referência ativa por família
+                @UniqueConstraint(name = "uk_pessoa_referencia_ativa",
+                        columnNames = {"referencia_ativa_key"})
+        }
+)
 @Setter
 @Getter
 public class Pessoa implements Serializable {

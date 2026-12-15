@@ -24,7 +24,7 @@ public class Endereco implements Serializable {
 	@Column
 	private String cidade;
 
-	@Column
+	@Column(length = 2)
 	private String uf;
 
 	@Column(length = 9)

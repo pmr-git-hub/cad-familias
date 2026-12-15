@@ -1,0 +1,13 @@
+# Perfil local de desenvolvimento.
+#
+# SOMENTE aqui existe admin padrão (admin/123456), para o primeiro acesso
+# sem inserção manual no banco. Este arquivo não deve ser usado em
+# homologação/produção: nesses ambientes as credenciais do admin inicial
+# vêm das variáveis APP_ADMIN_USERNAME/APP_ADMIN_PASSWORD e, sem elas, a
+# aplicação não cria admin nenhum (ver AdminBootstrapRunner).
+app:
+  admin-bootstrap:
+    username: ${APP_ADMIN_USERNAME:admin}
+    password: ${APP_ADMIN_PASSWORD:123456}
+    nome: ${APP_ADMIN_NOME:Administrador}
+    cpf: ${APP_ADMIN_CPF:000.000.000-00}

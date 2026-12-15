@@ -21,7 +21,7 @@ public class ProgramaSocial implements Serializable {
     @Column(columnDefinition = "TEXT")
     private String criterios;
 
-    @Column(name = "orgao_gestor")
+    @Column(name = "orgao_gestor", length = 300)
     private String orgaoGestor;
 
     @Column(nullable = false)

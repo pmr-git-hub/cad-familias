@@ -12,7 +12,7 @@ import java.time.LocalDateTime;
         name = "vinculo_familia_programa",
         uniqueConstraints = @UniqueConstraint(
                 name = "uk_familia_programa_ativo",
-                columnNames = {"familia_id", "programa_id"}
+                columnNames = {"vinculo_ativo_key"} // coluna gerada: ATIVO/SUSPENSO bloqueiam novo vínculo
         )
 )
 public class VinculoFamiliaPrograma implements Serializable {

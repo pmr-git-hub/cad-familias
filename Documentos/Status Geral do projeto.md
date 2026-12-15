@@ -319,13 +319,13 @@ Sistema de **Gestão Socioassistencial** desenvolvido para acompanhamento de fam
 | uf | VARCHAR(2) | ❌ | Endereço - UF |
 | cep | VARCHAR(9) | ❌ | Endereço - CEP |
 | ponto_referencia | VARCHAR | ❌ | Ponto de referência |
-| localizacao_domicilio | ENUM | ❌ | ZONA_URBANA, ZONA_RURAL, ABRIGO ⚠️ |
+| localizacao_domicilio | ENUM | ❌ | ZONA_URBANA, ZONA_RURAL, ABRIGO |
 | criado_em | DATETIME | ✅ | Data de cadastro |
 | criado_por | BIGINT | ✅ | Usuário que cadastrou |
 | atualizado_em | DATETIME | ❌ | Data da última atualização |
 | atualizado_por | BIGINT | ❌ | Usuário que atualizou |
 
-> ⚠️ Os valores do enum `localizacao_domicilio` e a unidade de `renda_mensal` ainda divergem do que o formulário do frontend envia (ver seção 12). O `parentesco` já foi alinhado entre frontend e backend, e o backend força `parentesco = null` na pessoa de referência.
+> ⚠️ A unidade de `renda_mensal` ainda diverge do que o formulário do frontend envia (ver seção 12). O `parentesco` já foi alinhado entre frontend e backend, e o backend força `parentesco = null` na pessoa de referência.
 
 **Relacionamentos:**
 
@@ -1688,16 +1688,19 @@ Revisado na v2.4 (14/12/2026), depois do squash/equalização (PR nº 1). O que 
 
 ### D. Formulário de Família (`familia-form.tsx`) — divergências confirmadas com o backend
 
-1. **Localização:** o frontend envia `ZONA_URBANA`, o backend espera `zonaUrbana` e grava `null` silenciosamente. Alinhar o valor enviado (e remover o fallback residual `"URBANA"` do form).
-2. **Renda:** o form trata o valor como reais, sem conversão; a unidade esperada pelo backend (centavos ou reais) não está documentada no código. Definir a convenção e converter num dos lados.
-3. **CPF obrigatório só no frontend:** o form exige CPF da referência e dos membros, mas no backend ele é opcional e sem validação. Decidir onde a regra mora.
-4. **Tratamento de erro:** o `catch` exibe mensagem genérica e ignora o `ApiError.message` do backend (ex.: CPF duplicado).
-5. **NIS apagado na edição:** editar a família apaga o NIS da pessoa (o DTO não carrega o campo e a atualização grava `null`). Incluir `nis` no DTO/fluxo de atualização.
+1. **Renda:** o form trata o valor como reais, sem conversão; a unidade esperada pelo backend (centavos ou reais) não está documentada no código. Definir a convenção e converter num dos lados.
+2. **CPF obrigatório só no frontend:** o form exige CPF da referência e dos membros, mas no backend ele é opcional e sem validação. Decidir onde a regra mora.
+3. **Tratamento de erro:** o `catch` exibe mensagem genérica e ignora o `ApiError.message` do backend (ex.: CPF duplicado).
 
 ### E. Validação pós-squash (banco novo)
 
 - Rodar `Documentos/validacao-pos-squash.sql` no banco recriado e conferir histórico começando na V1, 16 tabelas, colunas geradas/uniques B1–B4, nenhum CASCADE e invariantes zerados.
 - Executar os smoke tests do roteiro `Documentos/Equalizacao-Squash.md` (login do admin já confirmado em 14/12/2026; faltam os cadastros e testes de vínculo/reingresso/referência).
+
+### Resolvido depois da v2.4
+
+- **Localização do domicílio (15/12/2026):** o contrato JSON de `LocalizacaoDomicilio` passou a ser o nome do enum (`ZONA_URBANA`, `ZONA_RURAL`, `ABRIGO`), igual ao banco e ao frontend; os códigos antigos (`zonaUrbana` etc.) continuam aceitos na leitura e valor desconhecido agora falha com erro em vez de gravar `null`. O fallback residual `"URBANA"` do form foi removido.
+- **NIS na edição de família (15/12/2026):** `nis` entrou no DTO/mapper e nos formulários (referência e membro); editar sem enviar o campo preserva o valor gravado.
 
 ### Resolvido na v2.4 (squash/equalização, 14/12/2026)
 

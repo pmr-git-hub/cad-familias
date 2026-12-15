@@ -39,6 +39,7 @@ export interface PessoaDTO {
   id?: number;
   nome: string;
   cpf: string;
+  nis?: string;
   telefone?: string;
   sexo: Sexo;
   parentesco: Parentesco;

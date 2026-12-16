@@ -260,12 +260,13 @@ export function FamiliaForm({ familiaInicial }: Props) {
               />
             </div>
             <div>
-              <label className={labelClass}>CPF *</label>
+              <label className={labelClass}>CPF</label>
               <input
                 name="cpf"
                 value={s(referencia.cpf)}
                 onChange={handleRef}
-                required
+                pattern=".{14}"
+                title="Informe o CPF completo ou deixe o campo vazio"
                 inputMode="numeric"
                 maxLength={14}
                 placeholder="000.000.000-00"
@@ -538,7 +539,7 @@ export function FamiliaForm({ familiaInicial }: Props) {
                           {m.nome}
                         </td>
                         <td className="px-4 py-3 text-gray-600 font-mono">
-                          {formatarCpf(m.cpf)}
+                          {formatarCpf(m.cpf) || "—"}
                         </td>
                         <td className="px-4 py-3 text-gray-600">
                           {PARENTESCO_LABELS[m.parentesco] ?? m.parentesco}

@@ -110,39 +110,58 @@ class FamiliaServiceTest {
 	}
 
 	@Test
-	void criarSemCpfDaReferenciaRecusa() {
+	void criarSemCpfDaReferenciaEDoMembroAceita() {
 		FamiliaDTO payload = payloadEdicao("12345678901", LocalizacaoDomicilio.ZONA_URBANA);
 		payload.getPessoaReferencia().setId(null);
 		payload.getPessoaReferencia().setCpf("");
-
-		assertThatThrownBy(() -> service.salvar(payload, 99L))
-				.isInstanceOf(IllegalArgumentException.class)
-				.hasMessageContaining("Informe o CPF de Maria Silva");
-	}
-
-	@Test
-	void criarComMembroSemCpfRecusa() {
-		FamiliaDTO payload = payloadEdicao("12345678901", LocalizacaoDomicilio.ZONA_URBANA);
-		payload.getPessoaReferencia().setId(null);
 
 		PessoaDTO membro = new PessoaDTO();
 		membro.setNome("Ana Silva");
 		membro.setDataNascimento(LocalDate.of(2018, 9, 20));
 		payload.setMembrosDaFamilia(List.of(membro));
 
-		assertThatThrownBy(() -> service.salvar(payload, 99L))
-				.isInstanceOf(IllegalArgumentException.class)
-				.hasMessageContaining("Informe o CPF de Ana Silva");
+		FamiliaDTO criada = service.salvar(payload, 99L);
+
+		assertThat(criada.getPessoaReferencia().getCpf()).isNull();
+		assertThat(criada.getMembrosDaFamilia()).hasSize(1);
+		assertThat(criada.getMembrosDaFamilia().get(0).getCpf()).isNull();
 	}
 
 	@Test
-	void editarSemCpfRecusa() {
+	void editarApagandoCpfGravaNull() {
 		FamiliaDTO payload = payloadEdicao("12345678901", LocalizacaoDomicilio.ZONA_URBANA);
 		payload.getPessoaReferencia().setCpf(null);
 
-		assertThatThrownBy(() -> service.editarFamilia(1L, payload, 99L))
+		service.editarFamilia(1L, payload, 99L);
+
+		assertThat(referenciaAtual.getCpf()).isNull();
+	}
+
+	@Test
+	void criarComCpfIncompletoRecusa() {
+		FamiliaDTO payload = payloadEdicao("12345678901", LocalizacaoDomicilio.ZONA_URBANA);
+		payload.getPessoaReferencia().setId(null);
+		payload.getPessoaReferencia().setCpf("123.456");
+
+		assertThatThrownBy(() -> service.salvar(payload, 99L))
 				.isInstanceOf(IllegalArgumentException.class)
-				.hasMessageContaining("Informe o CPF de Maria Silva");
+				.hasMessageContaining("O CPF de Maria Silva está incompleto");
+	}
+
+	@Test
+	void criarComCpfDuplicadoNaFamiliaRecusa() {
+		FamiliaDTO payload = payloadEdicao("12345678901", LocalizacaoDomicilio.ZONA_URBANA);
+		payload.getPessoaReferencia().setId(null);
+
+		PessoaDTO membro = new PessoaDTO();
+		membro.setNome("Ana Silva");
+		membro.setCpf("123.456.789-01");
+		membro.setDataNascimento(LocalDate.of(2018, 9, 20));
+		payload.setMembrosDaFamilia(List.of(membro));
+
+		assertThatThrownBy(() -> service.salvar(payload, 99L))
+				.isInstanceOf(IllegalArgumentException.class)
+				.hasMessageContaining("Já existe uma pessoa cadastrada com este CPF.");
 	}
 
 	@Test

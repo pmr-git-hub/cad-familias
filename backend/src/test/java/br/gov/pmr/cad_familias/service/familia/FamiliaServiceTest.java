@@ -1,6 +1,7 @@
 package br.gov.pmr.cad_familias.service.familia;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -48,6 +49,7 @@ class FamiliaServiceTest {
 		referenciaAtual = new Pessoa();
 		referenciaAtual.setId(10L);
 		referenciaAtual.setNome("Maria");
+		referenciaAtual.setCpf("12345678901");
 		referenciaAtual.setNis("12345678901");
 		referenciaAtual.setDataNascimento(LocalDate.of(1990, 1, 1));
 		referenciaAtual.setReferencia(true);
@@ -73,6 +75,7 @@ class FamiliaServiceTest {
 		PessoaDTO referencia = new PessoaDTO();
 		referencia.setId(10L);
 		referencia.setNome("Maria Silva");
+		referencia.setCpf("12345678901");
 		referencia.setNis(nis);
 		referencia.setSexo(Sexo.FEMININO);
 		referencia.setDataNascimento(LocalDate.of(1990, 1, 1));
@@ -104,6 +107,42 @@ class FamiliaServiceTest {
 
 		assertThat(criada.getPessoaReferencia().getNis()).isEqualTo("12345678901");
 		assertThat(relida.getPessoaReferencia().getNis()).isEqualTo("12345678901");
+	}
+
+	@Test
+	void criarSemCpfDaReferenciaRecusa() {
+		FamiliaDTO payload = payloadEdicao("12345678901", LocalizacaoDomicilio.ZONA_URBANA);
+		payload.getPessoaReferencia().setId(null);
+		payload.getPessoaReferencia().setCpf("");
+
+		assertThatThrownBy(() -> service.salvar(payload, 99L))
+				.isInstanceOf(IllegalArgumentException.class)
+				.hasMessageContaining("Informe o CPF de Maria Silva");
+	}
+
+	@Test
+	void criarComMembroSemCpfRecusa() {
+		FamiliaDTO payload = payloadEdicao("12345678901", LocalizacaoDomicilio.ZONA_URBANA);
+		payload.getPessoaReferencia().setId(null);
+
+		PessoaDTO membro = new PessoaDTO();
+		membro.setNome("Ana Silva");
+		membro.setDataNascimento(LocalDate.of(2018, 9, 20));
+		payload.setMembrosDaFamilia(List.of(membro));
+
+		assertThatThrownBy(() -> service.salvar(payload, 99L))
+				.isInstanceOf(IllegalArgumentException.class)
+				.hasMessageContaining("Informe o CPF de Ana Silva");
+	}
+
+	@Test
+	void editarSemCpfRecusa() {
+		FamiliaDTO payload = payloadEdicao("12345678901", LocalizacaoDomicilio.ZONA_URBANA);
+		payload.getPessoaReferencia().setCpf(null);
+
+		assertThatThrownBy(() -> service.editarFamilia(1L, payload, 99L))
+				.isInstanceOf(IllegalArgumentException.class)
+				.hasMessageContaining("Informe o CPF de Maria Silva");
 	}
 
 	@Test

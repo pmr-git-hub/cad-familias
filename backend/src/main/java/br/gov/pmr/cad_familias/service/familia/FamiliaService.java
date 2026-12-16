@@ -66,6 +66,9 @@ public class FamiliaService {
 			throw new IllegalArgumentException("A pessoa de referência deve ter endereço preenchido.");
 		}
 
+		// Validação: CPF obrigatório para referência e membros (mesma regra da tela)
+		validarCpfs(familia.getMembrosDaFamilia());
+
 		// Validação: pessoa de referência não tem parentesco
 		referencia.setParentesco(null);
 
@@ -137,6 +140,9 @@ public class FamiliaService {
 			if (referenciaEditada.getEndereco() == null || referenciaEditada.getEndereco().getLogradouro() == null) {
 				throw new IllegalArgumentException("A pessoa de referência deve ter endereço preenchido.");
 			}
+			// Validação: CPF obrigatório para referência e membros (mesma regra da tela)
+			validarCpfs(novosMembros);
+
 			referenciaEditada.setParentesco(null);
 
 			Pessoa referenciaAtual = familiaAtual.getMembrosDaFamilia().stream()
@@ -209,6 +215,20 @@ public class FamiliaService {
 
 
 
+
+	// CPF é obrigatório para todas as pessoas da família, como o formulário já exige.
+	// Guarda só os dígitos, para a unique não tratar formatado e sem máscara como CPFs diferentes.
+	private void validarCpfs(List<Pessoa> pessoas) {
+		for (Pessoa pessoa : pessoas) {
+			String digitos = pessoa.getCpf() == null ? "" : pessoa.getCpf().replaceAll("\\D", "");
+			if (digitos.isEmpty()) {
+				String nome = pessoa.getNome() == null || pessoa.getNome().isBlank()
+						? "todos os membros da família" : pessoa.getNome();
+				throw new IllegalArgumentException("Informe o CPF de " + nome + ".");
+			}
+			pessoa.setCpf(digitos);
+		}
+	}
 
 	private void atualizarDadosPessoa(Pessoa existente, Pessoa editada) {
 		existente.setNome(editada.getNome());

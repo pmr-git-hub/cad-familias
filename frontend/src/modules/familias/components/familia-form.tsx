@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Trash2, Pencil, Plus, UserPlus } from "lucide-react";
 import { familiaService } from "../services/familia-service";
+import { ApiError } from "@/lib/api";
 import {
   apenasDigitos,
   aplicarTeclaMoeda,
@@ -220,8 +221,13 @@ export function FamiliaForm({ familiaInicial }: Props) {
         toast.success("Família cadastrada com sucesso!");
       }
       router.push("/familias");
-    } catch {
-      toast.error("Erro ao salvar família.");
+    } catch (erro) {
+      // Mostra a mensagem do backend; genérica só quando ele não manda nenhuma
+      const mensagem =
+        erro instanceof ApiError && !/^Erro \d+$/.test(erro.message)
+          ? erro.message
+          : "Erro ao salvar família.";
+      toast.error(mensagem);
     } finally {
       setSalvando(false);
     }

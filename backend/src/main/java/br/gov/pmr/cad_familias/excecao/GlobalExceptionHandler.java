@@ -1,5 +1,6 @@
 package br.gov.pmr.cad_familias.excecao;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -9,6 +10,38 @@ import java.time.LocalDateTime;
 
 @ControllerAdvice
 public class GlobalExceptionHandler {
+
+    // Regra de negócio/validação: devolve 400 com a mensagem, para a tela mostrar o motivo
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ErrorResponse> handleIllegalArgument(IllegalArgumentException exception) {
+        ErrorResponse errorResponse = new ErrorResponse(
+                LocalDateTime.now(),
+                HttpStatus.BAD_REQUEST.value(),
+                "Requisição inválida",
+                exception.getMessage()
+        );
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(errorResponse);
+    }
+
+    // Conflito com dado já cadastrado (ex.: CPF duplicado), sem expor a mensagem do banco
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> handleDataIntegrityViolation(DataIntegrityViolationException exception) {
+        String causa = exception.getMostSpecificCause().getMessage();
+        String mensagem = causa != null && causa.contains("uq_pessoa_cpf")
+                ? "Já existe uma pessoa cadastrada com este CPF."
+                : "Registro em conflito com dados já cadastrados.";
+        ErrorResponse errorResponse = new ErrorResponse(
+                LocalDateTime.now(),
+                HttpStatus.CONFLICT.value(),
+                "Conflito de dados",
+                mensagem
+        );
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(errorResponse);
+    }
 
     @ExceptionHandler(UsuarioOuSenhaInvalidoException.class)
     public ResponseEntity<ErrorResponse> handleUsuarioOuSenhaInvalido(UsuarioOuSenhaInvalidoException exception){

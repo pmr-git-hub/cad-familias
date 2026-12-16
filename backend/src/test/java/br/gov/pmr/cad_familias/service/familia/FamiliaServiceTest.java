@@ -196,4 +196,29 @@ class FamiliaServiceTest {
 		assertThat(referenciaAtual.getEndereco().getLocalizacaoDomicilio())
 				.isEqualTo(LocalizacaoDomicilio.ZONA_RURAL);
 	}
+
+	@Test
+	void criarComMembroSemNomeRecusa() {
+		FamiliaDTO payload = payloadEdicao("12345678901", LocalizacaoDomicilio.ZONA_URBANA);
+		payload.getPessoaReferencia().setId(null);
+
+		PessoaDTO membro = new PessoaDTO();
+		membro.setNome("  ");
+		membro.setDataNascimento(LocalDate.of(2018, 9, 20));
+		payload.setMembrosDaFamilia(List.of(membro));
+
+		assertThatThrownBy(() -> service.salvar(payload, 99L))
+				.isInstanceOf(IllegalArgumentException.class)
+				.hasMessageContaining("Informe o nome de todas as pessoas da família.");
+	}
+
+	@Test
+	void editarComReferenciaSemNomeRecusa() {
+		FamiliaDTO payload = payloadEdicao("12345678901", LocalizacaoDomicilio.ZONA_URBANA);
+		payload.getPessoaReferencia().setNome("");
+
+		assertThatThrownBy(() -> service.editarFamilia(1L, payload, 99L))
+				.isInstanceOf(IllegalArgumentException.class)
+				.hasMessageContaining("Informe o nome de todas as pessoas da família.");
+	}
 }

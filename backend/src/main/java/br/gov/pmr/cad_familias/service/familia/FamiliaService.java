@@ -66,6 +66,8 @@ public class FamiliaService {
 			throw new IllegalArgumentException("A pessoa de referência deve ter endereço preenchido.");
 		}
 
+		validarNomes(familia.getMembrosDaFamilia());
+
 		// CPF opcional para todos; quando informado, valida e guarda só dígitos
 		normalizarCpfs(familia.getMembrosDaFamilia());
 
@@ -140,6 +142,8 @@ public class FamiliaService {
 			if (referenciaEditada.getEndereco() == null || referenciaEditada.getEndereco().getLogradouro() == null) {
 				throw new IllegalArgumentException("A pessoa de referência deve ter endereço preenchido.");
 			}
+			validarNomes(novosMembros);
+
 			// CPF opcional para todos; quando informado, valida e guarda só dígitos
 			normalizarCpfs(novosMembros);
 
@@ -215,6 +219,18 @@ public class FamiliaService {
 
 
 
+
+	// Nome é obrigatório para todas as pessoas da família: sem nome não há
+	// como identificar a pessoa no cadastro, mesmo quando ela não tem CPF.
+	private void validarNomes(List<Pessoa> pessoas) {
+		for (Pessoa pessoa : pessoas) {
+			if (pessoa.getNome() == null || pessoa.getNome().isBlank()) {
+				throw new IllegalArgumentException(
+						"Informe o nome de todas as pessoas da família.");
+			}
+			pessoa.setNome(pessoa.getNome().trim());
+		}
+	}
 
 	// CPF é opcional para todas as pessoas da família, inclusive a referência:
 	// cadastro socioassistencial não pode barrar quem está sem documento

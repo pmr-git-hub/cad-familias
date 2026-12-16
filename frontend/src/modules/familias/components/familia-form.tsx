@@ -11,6 +11,7 @@ import { ApiError } from "@/lib/api";
 import {
   apenasDigitos,
   aplicarTeclaMoeda,
+  calcularIdade,
   formatarCep,
   formatarCpf,
   formatarMoeda,
@@ -45,7 +46,7 @@ const enderecoVazio: EnderecoDTO = {
   uf: "PE",
   cep: "",
   pontoReferencia: "",
-  localizacaoDomicilio: "ZONA_URBANA",
+  localizacaoDomicilio: "",
 };
 
 const referenciaVazia: PessoaDTO = {
@@ -90,11 +91,13 @@ function sanitizeEndereco(e: EnderecoDTO): EnderecoDTO {
     uf: s(e.uf) || "PE",
     cep: formatarCep(e.cep),
     pontoReferencia: s(e.pontoReferencia),
+    // Sem localização gravada, o campo fica vazio: não inventar zona urbana
     localizacaoDomicilio:
+      e.localizacaoDomicilio === "ZONA_URBANA" ||
       e.localizacaoDomicilio === "ZONA_RURAL" ||
       e.localizacaoDomicilio === "ABRIGO"
         ? e.localizacaoDomicilio
-        : "ZONA_URBANA",
+        : "",
   };
 }
 
@@ -199,7 +202,11 @@ export function FamiliaForm({ familiaInicial }: Props) {
         cpf: apenasDigitos(referencia.cpf),
         telefone: apenasDigitos(referencia.telefone),
         referencia: true,
-        endereco: { ...endereco, cep: apenasDigitos(endereco.cep) },
+        endereco: {
+          ...endereco,
+          cep: apenasDigitos(endereco.cep),
+          localizacaoDomicilio: endereco.localizacaoDomicilio || undefined,
+        },
       },
       membrosDaFamilia: membros.map((m) => ({
         ...m,
@@ -470,6 +477,7 @@ export function FamiliaForm({ familiaInicial }: Props) {
                 onChange={handleEndereco}
                 className={inputClass}
               >
+                <option value="">Selecione</option>
                 {Object.entries(LOCALIZACAO_LABELS).map(([v, l]) => (
                   <option key={v} value={v}>
                     {l}
@@ -526,13 +534,7 @@ export function FamiliaForm({ familiaInicial }: Props) {
                 </thead>
                 <tbody className="divide-y divide-gray-100">
                   {membros.map((m, i) => {
-                    const idade = m.dataNascimento
-                      ? Math.floor(
-                          (Date.now() -
-                            new Date(m.dataNascimento).getTime()) /
-                            31557600000
-                        )
-                      : "—";
+                    const idade = calcularIdade(m.dataNascimento) ?? "—";
                     return (
                       <tr key={m.id ?? i} className="hover:bg-gray-50">
                         <td className="px-4 py-3 font-medium text-gray-900">

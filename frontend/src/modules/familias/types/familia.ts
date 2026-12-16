@@ -32,7 +32,7 @@ export interface EnderecoDTO {
   uf: string;
   cep: string;
   pontoReferencia?: string;
-  localizacaoDomicilio: LocalizacaoDomicilio;
+  localizacaoDomicilio?: LocalizacaoDomicilio | "";
 }
 
 export interface PessoaDTO {

@@ -1478,7 +1478,7 @@ spring:
 - Sem `baseline-on-migrate`: a cadeia atual começa na V1 e um banco vazio sobe só pelas migrations.
 - Schema com collation uniforme `utf8mb4_0900_ai_ci`, nomes padronizados de FKs/constraints/índices (`fk_`, `uk_`/`uq_`, `idx_`, `ck_`) e enums do Java como ENUM no banco.
 - **Zero `ON DELETE CASCADE`**: `RESTRICT` é a regra (histórico preservado); única exceção `atendimento.servico_id/programa_id` com `SET NULL`.
-- Só existe o banco de **desenvolvimento** (único desenvolvedor); ele foi recriado em 14/12/2026 após o squash, com backup prévio, e a aplicação subiu sem erros. Ainda pendentes: rodar `Documentos/validacao-pos-squash.sql` e os smoke tests do roteiro em `Documentos/Equalizacao-Squash.md`.
+- Só existe o banco de **desenvolvimento** (único desenvolvedor); ele foi recriado em 14/12/2026 após o squash, com backup prévio, e a aplicação subiu sem erros. A validação pós-squash (`Documentos/validacao-pos-squash.sql`) foi executada em 16/12/2026 com resultado limpo; restam os smoke tests do roteiro em `Documentos/Equalizacao-Squash.md`.
 
 ### MIGRATIONS APLICADAS
 
@@ -1687,12 +1687,13 @@ Revisado na v2.4 (14/12/2026), depois do squash/equalização (PR nº 1). O que 
 
 ### E. Validação pós-squash (banco novo)
 
-- Rodar `Documentos/validacao-pos-squash.sql` no banco recriado e conferir histórico começando na V1, 16 tabelas, colunas geradas/uniques B1–B4, nenhum CASCADE e invariantes zerados.
-- Executar os smoke tests do roteiro `Documentos/Equalizacao-Squash.md` (login do admin já confirmado em 14/12/2026; faltam os cadastros e testes de vínculo/reingresso/referência).
+- Executar os smoke tests do roteiro `Documentos/Equalizacao-Squash.md` (login do admin já confirmado em 14/12/2026; faltam os cadastros e testes de vínculo/reingresso/referência). A conferência do banco por `Documentos/validacao-pos-squash.sql` foi feita em 16/12/2026 (ver "Resolvido depois da v2.4").
 
 ### Resolvido depois da v2.4
 
-- **Senha do banco de desenvolvimento trocada (16/12/2026):** a senha do MySQL local foi trocada e o backend subiu com a nova; a senha do datasource vem só da variável de ambiente `DATABASE_PASSWORD`, e o valor padrão em texto que existia no `application.yml` foi removido — sem a variável definida, o backend não conecta. A senha antiga, que estava no histórico público do repositório, não serve mais. Na mesma rodada, os testes automatizados do backend rodaram sem erros e a validação no sistema local passou (NIS, CPF opcional, máscaras, vínculo suspender/reativar e as correções do PR #13 revalidadas). Continua pendente rodar `Documentos/validacao-pos-squash.sql` e os smoke tests (item E).
+- **Validação pós-squash e desenho do prontuário/atendimento (16/12/2026):** `Documentos/validacao-pos-squash.sql` executado com resultado limpo (Flyway só com V1/V2 aplicadas com sucesso, 16 tabelas na mesma collation, colunas geradas/uniques B1–B4 no lugar, sem CASCADE indevido e verificações B1–B4 zeradas). Na mesma data, a partir dos formulários coletados na Secretaria de Assistência Social, ficou decidido que tudo que acontece com pessoa/família é registrado no prontuário da família, sem atendimento avulso fora do histórico, e que grupo é encontro ligado a serviço ou programa (cesta básica em campanha é programa; atendimento psicológico é serviço, individual ou para a família inteira), com presença gerando registro no prontuário de cada família participante, sem vazar informação entre famílias. Desenho completo, modelo de dados proposto e ordem de implementação em `Documentos/Desenho-Prontuario-Atendimento-Grupo.md`.
+
+- **Senha do banco de desenvolvimento trocada (16/12/2026):** a senha do MySQL local foi trocada e o backend subiu com a nova; a senha do datasource vem só da variável de ambiente `DATABASE_PASSWORD`, e o valor padrão em texto que existia no `application.yml` foi removido — sem a variável definida, o backend não conecta. A senha antiga, que estava no histórico público do repositório, não serve mais. Na mesma rodada, os testes automatizados do backend rodaram sem erros e a validação no sistema local passou (NIS, CPF opcional, máscaras, vínculo suspender/reativar e as correções do PR #13 revalidadas). Continuam pendentes só os smoke tests (item E).
 
 - **Correções da validação de 16/12/2026:** modal de membro voltou a mostrar Nome e CPF (um comentário JSX mal fechado escondia os dois campos) e o backend passou a recusar pessoa sem nome; data de nascimento e de entrada em serviço exibem o dia digitado, sem deslocamento de fuso; CPF do cabeçalho da família formatado como nas outras telas; botão Desligar da aba Serviços abre a confirmação de desligamento; localização vazia não vira mais zona urbana sozinha no formulário (campo fica em "Selecione" até alguém escolher — dado antigo sem localização continua sem localização até ser preenchido na edição).
 

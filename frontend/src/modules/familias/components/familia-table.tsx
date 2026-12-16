@@ -10,7 +10,7 @@ import {
   SITUACAO_LABELS,
   SITUACAO_COLORS,
 } from "../types/familia";
-import { formatarCpf, formatarMoeda, formatarTelefone } from "@/lib/formatacao";
+import { calcularIdade, formatarCpf, formatarMoeda, formatarTelefone } from "@/lib/formatacao";
 
 interface Props {
   familias: FamiliaDTO[];
@@ -53,17 +53,6 @@ export function FamiliaTable({ familias, loading }: Props) {
 
   const formatRenda = (valor?: number) => formatarMoeda(valor) || "—";
 
-  const calcularIdade = (dataNascimento?: string) => {
-    if (!dataNascimento) return null;
-    const hoje = new Date();
-    const nascimento = new Date(dataNascimento);
-    let idade = hoje.getFullYear() - nascimento.getFullYear();
-    const m = hoje.getMonth() - nascimento.getMonth();
-    if (m < 0 || (m === 0 && hoje.getDate() < nascimento.getDate())) {
-      idade--;
-    }
-    return idade;
-  };
 
   return (
     <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">

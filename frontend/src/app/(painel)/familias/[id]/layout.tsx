@@ -5,6 +5,7 @@ import { useParams, usePathname, useRouter } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
 import { familiaService } from "@/modules/familias/services/familia-service"
 import { ArrowLeft } from "lucide-react"
+import { formatarCpf } from "@/lib/formatacao"
 
 
 const ABAS = [
@@ -42,7 +43,7 @@ export default function FamiliaLayout({ children }: { children: React.ReactNode 
         <h1 className="text-2xl font-bold text-gray-900">
           {familia?.pessoaReferencia?.nome ?? "Carregando..."}
         </h1>
-        <p className="text-sm text-gray-500">CPF: {familia?.pessoaReferencia?.cpf}</p>
+        <p className="text-sm text-gray-500">CPF: {formatarCpf(familia?.pessoaReferencia?.cpf) || "—"}</p>
       </div>
 
       {/* Abas */}

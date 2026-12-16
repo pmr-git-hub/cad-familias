@@ -61,3 +61,25 @@ export function parseMoeda(valor: string): number | undefined {
   const numero = Number(limpo.replace(/\./g, "").replace(",", "."));
   return Number.isNaN(numero) ? undefined : Math.round(numero);
 }
+
+// Data só com dia/mês/ano (yyyy-MM-dd) é formatada sem passar por Date,
+// para o fuso não deslocar o dia exibido.
+export function formatarData(valor?: string | null): string {
+  if (!valor) return "";
+  const [ano, mes, dia] = valor.slice(0, 10).split("-");
+  if (!ano || !mes || !dia) return valor;
+  return `${dia}/${mes}/${ano}`;
+}
+
+export function calcularIdade(dataNascimento?: string | null): number | null {
+  if (!dataNascimento) return null;
+  const [ano, mes, dia] = dataNascimento.slice(0, 10).split("-").map(Number);
+  if (!ano || !mes || !dia) return null;
+  const hoje = new Date();
+  let idade = hoje.getFullYear() - ano;
+  const aniversarioPassou =
+    hoje.getMonth() + 1 > mes ||
+    (hoje.getMonth() + 1 === mes && hoje.getDate() >= dia);
+  if (!aniversarioPassou) idade -= 1;
+  return idade;
+}

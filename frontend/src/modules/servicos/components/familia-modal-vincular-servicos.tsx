@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import type { FamiliaDTO } from "../../familias/types/familia";
 import type { useVincularServicosFamilia } from "../hooks/use-vincular-servicos-familia";
+import { formatarData } from "@/lib/formatacao";
 
 interface Props {
   familia: FamiliaDTO | null;
@@ -135,7 +136,7 @@ export function FamiliaModalVincularServicos({ familia, open, onClose, vincular 
                         <div className="flex-1">
                           <p className="text-sm font-medium text-gray-900">{v.pessoaNome}</p>
                           <p className="text-xs text-gray-500">
-                            {v.servicoNome} · desde {v.dataEntrada}
+                            {v.servicoNome} · desde {formatarData(v.dataEntrada)}
                           </p>
                         </div>
                         <Button
@@ -171,7 +172,7 @@ export function FamiliaModalVincularServicos({ familia, open, onClose, vincular 
                         <div className="flex-1">
                           <p className="text-sm font-medium text-gray-900">{v.pessoaNome}</p>
                           <p className="text-xs text-gray-500">
-                            {v.servicoNome} · desde {v.dataEntrada} ·{" "}
+                            {v.servicoNome} · desde {formatarData(v.dataEntrada)} ·{" "}
                             <span className="font-medium text-amber-700">Suspenso</span>
                           </p>
                         </div>

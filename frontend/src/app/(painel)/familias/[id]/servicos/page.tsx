@@ -9,6 +9,7 @@ import { familiaService } from "@/modules/familias/services/familia-service";
 import { useVincularServicosFamilia } from "@/modules/servicos/hooks/use-vincular-servicos-familia";
 import { FamiliaModalVincularServicos } from "@/modules/servicos/components/familia-modal-vincular-servicos";
 import { Button } from "@/components/ui/button";
+import { formatarData } from "@/lib/formatacao";
 import { Briefcase, Loader2 } from "lucide-react";
 
 interface VinculoComPessoa {
@@ -109,12 +110,12 @@ export default function ServicosFamiliaPage() {
                         ATIVO
                       </span>
                       <span className="ml-2 text-xs text-gray-400">
-                        desde {new Date(v.dataEntrada).toLocaleDateString("pt-BR")}
+                        desde {formatarData(v.dataEntrada)}
                       </span>
                     </div>
 
                     <button
-                      onClick={() => iniciarDesligamento(v.vinculoId)}
+                      onClick={() => { iniciarDesligamento(v.vinculoId); setModalOpen(true); }}
                       className="text-xs text-red-600 hover:underline cursor-pointer"
                     >
                       Desligar

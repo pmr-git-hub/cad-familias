@@ -91,7 +91,7 @@ export function MembroModal({ aberto, membroInicial, onSalvar, onFechar }: Props
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Nome e CPF */}
+          {/* Nome e CPF/}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -107,13 +107,14 @@ export function MembroModal({ aberto, membroInicial, onSalvar, onFechar }: Props
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                CPF *
+                CPF
               </label>
               <input
                 name="cpf"
                 value={form.cpf}
                 onChange={handleChange}
-                required
+                pattern=".{14}"
+                title="Informe o CPF completo ou deixe o campo vazio"
                 inputMode="numeric"
                 maxLength={14}
                 placeholder="000.000.000-00"

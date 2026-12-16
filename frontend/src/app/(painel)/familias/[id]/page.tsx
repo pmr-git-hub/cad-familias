@@ -63,7 +63,7 @@ function PessoaInfo({ pessoa }: { pessoa: import("@/modules/familias/types/famil
   return (
     <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm text-gray-600">
       <Campo label="Nome"       valor={pessoa.nome} />
-      <Campo label="CPF"        valor={formatarCpf(pessoa.cpf)} />
+      <Campo label="CPF"        valor={formatarCpf(pessoa.cpf) || "—"} />
       {pessoa.nis && <Campo label="NIS" valor={pessoa.nis} />}
       <Campo label="Sexo"       valor={SEXO_LABELS[pessoa.sexo]} />
       <Campo label="Parentesco" valor={PARENTESCO_LABELS[pessoa.parentesco]} />

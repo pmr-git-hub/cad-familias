@@ -1680,7 +1680,6 @@ Revisado na v2.4 (14/12/2026), depois do squash/equalização (PR nº 1). O que 
 - Token em header customizado `authtoken` (não padrão `Authorization: Bearer`).
 - O perfil USUARIO ainda não restringe acesso por equipamento (só há trava de vínculo técnico↔equipamento no cadastro de atendimento); também não há regras por papel de forma geral.
 - `audit_log` guarda snapshots JSON completos, inclusive texto de atendimentos: definir controle de acesso e política de retenção.
-- Este documento trazia exemplos de configuração com senha de banco em texto; foram removidos na v2.4. Como o repositório é público e o histórico do Git preserva as versões anteriores, **trocar a senha do banco de desenvolvimento** se ela ainda for a mesma.
 
 ### D. Formulário de Família (`familia-form.tsx`) — divergências confirmadas com o backend
 
@@ -1692,6 +1691,8 @@ Revisado na v2.4 (14/12/2026), depois do squash/equalização (PR nº 1). O que 
 - Executar os smoke tests do roteiro `Documentos/Equalizacao-Squash.md` (login do admin já confirmado em 14/12/2026; faltam os cadastros e testes de vínculo/reingresso/referência).
 
 ### Resolvido depois da v2.4
+
+- **Senha do banco de desenvolvimento trocada (16/12/2026):** a senha do MySQL local foi trocada e o backend subiu com a nova; a senha do datasource vem só da variável de ambiente `DATABASE_PASSWORD`, e o valor padrão em texto que existia no `application.yml` foi removido — sem a variável definida, o backend não conecta. A senha antiga, que estava no histórico público do repositório, não serve mais. Na mesma rodada, os testes automatizados do backend rodaram sem erros e a validação no sistema local passou (NIS, CPF opcional, máscaras, vínculo suspender/reativar e as correções do PR #13 revalidadas). Continua pendente rodar `Documentos/validacao-pos-squash.sql` e os smoke tests (item E).
 
 - **Correções da validação de 16/12/2026:** modal de membro voltou a mostrar Nome e CPF (um comentário JSX mal fechado escondia os dois campos) e o backend passou a recusar pessoa sem nome; data de nascimento e de entrada em serviço exibem o dia digitado, sem deslocamento de fuso; CPF do cabeçalho da família formatado como nas outras telas; botão Desligar da aba Serviços abre a confirmação de desligamento; localização vazia não vira mais zona urbana sozinha no formulário (campo fica em "Selecione" até alguém escolher — dado antigo sem localização continua sem localização até ser preenchido na edição).
 
